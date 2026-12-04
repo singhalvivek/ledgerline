@@ -54,5 +54,4 @@ Files:
 `run_eval.py` scores 12 extracted fields, so routing, review reasons and approvals aren't measured.
 Documents that fail are skipped rather than counted as failures, and dev_001–003 are the prompt's
 own few-shot examples. That's how a run that sends 8 of 12 risky dev documents to ready still scores
-98.9%. The script also processes every document twice (`run_eval.py:40-41`), doubling the eval's
-LLM calls.
+98.9%. The script processes each document once, with two model calls (extract, then verify).
