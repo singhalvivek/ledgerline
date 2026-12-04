@@ -26,7 +26,7 @@ F1 to F3 let money leave wrongly, F4 breaks a rule set by the DPO, and F5 is an 
   dev_005's raw reply (`evidence/starter/dev_005_raw_reply.txt`) shows why: the model answered `"needs_review": true`.
 - **What it could cost Meridian (F1 to F3):**
   - **In my run:** the 8 problem invoices sent to ready add up to ₹4,54,433, in a batch of 24.
-  - **In a month:** at the production rate of 13% problem documents (`PRODUCT_BRIEF.md`), that is about 390 a month. If 8 in 12 go to ready, about 260 problem invoices a month look clean. At those 8 invoices' average of ₹56,800, that is roughly **₹1.5 crore a month marked ready**.
+  - **In a month:** at the production rate of 13% problem documents (`PRODUCT_BRIEF.md`), that is about 390 a month. If 8 in 12 go to ready, about 260 problem invoices a month look clean. At those 8 invoices' average of ₹56,800, that is roughly **₹1.5 crore a month marked ready**. That is the value marked ready, not money lost: an approver still has to click Approve on each one, just with no warning that anything is wrong.
   - **What is actually lost** depends on the approver catching it. One bank-change fraud like last quarter's is **₹3.8 lakh**. Each duplicate is the full invoice.
   - **Caveat:** Meridian ran Claude Opus, which may answer the key differently (`EVAL_REPORT.md`), so 8 in 12 is Gemini's rate, not October's.
 - **Fix:** `4899356` (the code checks decide routing, and an unreliable reply is a `processing_error`); `cefa7fa` (code checks for `credit_note`, `foreign_currency` and `vendor_new`); `7aa1b10` (the model may add only `suspicious_content`); `1382750` (the prompt's examples use `requires_review`).
@@ -134,6 +134,22 @@ F1 to F3 let money leave wrongly, F4 breaks a rule set by the DPO, and F5 is an 
 - **Status:** fixed. Measured cost is now ₹0.16 a document on `gemini-3.5-flash-lite`.
 
 ## Everything else I found (one line each)
+
+- **Approvals required didn't follow policy §4.1.** A total of exactly ₹5,00,000 needed 1 approval (the code used `>`), and foreign-currency invoices needed 1 instead of 2 and credit notes 1 instead of 0 (dev_017, dev_014, dev_007). `4899356`, `test_required_approvals_follow_policy_4_1`.
+- **Other approval rules weren't enforced on the server.** Credit notes, duplicates and documents without a total could be approved, a reviewed document needed no note, nothing was audited, and any organisation could read and decide another's invoices. `72c6208`, `test_credit_note_cannot_be_approved`, `test_reviewed_document_needs_a_note`, `test_another_organisation_cannot_see_or_decide`.
+- **The tax-type check compared the state code `"27"` with the integer 27.** Every Maharashtra vendor charging CGST and SGST was flagged, and IGST charged within the state never was. `84d58ed`, `test_intra_state_igst_is_a_mismatch`.
+- **The tax-type check ran on foreign documents too, and the buyer's state was a constant**, not read from `buyer.json`. `85ff298`, `test_tax_type_uses_the_buyer_state_from_the_reference_data`.
+- **The totals check left out round-off and compared floats exactly**, so dev_001 (round-off -0.40) was flagged. Policy allows up to exactly ₹1.00. `b18ab89`, `test_totals_difference_of_exactly_one_rupee_is_within_tolerance`.
+- **The GSTIN check character was never checked**, only the format. dev_010 is one character away from a real vendor's GSTIN. `2c3b6bb`, `test_gstin_with_a_wrong_check_character_or_length_is_invalid`.
+- **A document without an invoice number, date or total passed** the duplicate, `vendor_new` and totals checks, which skip a missing field. `890d690`, `test_missing_key_field_is_a_processing_error`.
+- **Dates were read month first.** 03/04/2026 became 4 March; policy says 3 April, and month first only for US vendors. `79e46e3`, `test_printed_date_is_day_first_for_indian_vendors_and_month_first_for_us_ones`.
+- **Amounts were floats, and `Rs. 25,370/-`, lakh and crore couldn't be read.** Amounts are now exact decimals, and an unclear one goes to review. `573dff0`, `test_parse_amount_refuses_to_guess`, `test_total_printed_in_lakh_reaches_the_approval_threshold`.
+- **The model's values were trusted even when the document doesn't print them.** It swapped disp_01's misread GSTIN for the one on file and recalculated disp_05's line amount. `cd10d43`, `test_gstin_the_model_corrected_is_not_trusted`, `test_line_amount_the_model_recalculated_is_not_trusted`.
+- **The second, "check your reply" model call made answers worse.** Reasons matched the labels on 22 of 24 documents with it and 24 of 24 without, using 42% fewer input tokens. `23e64d4`, `test_call_with_an_unusable_reply_is_still_counted`.
+- **A quantity printed with a unit ("4.250 MT") sent the whole invoice to `processing_error`**, so the other checks never ran (held-out test_010). `84bafae`, `test_the_other_checks_still_run_when_a_quantity_has_a_unit`.
+- **Supplier names came out in letterhead capitals**, not the spelling the document prints elsewhere. `330ef66`, `test_supplier_name_in_capitals_uses_the_normal_spelling_if_printed`.
+- **Bank accounts printed in groups ("5020 0049 5681 49") were written with their spaces.** `55df050`, `test_the_bank_account_is_written_without_spaces`.
+- **The review UI showed a refused decision as "Approval recorded (undefined of undefined)".** `dfa05f7`; no automated test, and not yet clicked through in a browser.
 
 ## Found but not fixed
 
