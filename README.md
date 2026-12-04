@@ -171,4 +171,14 @@ submission/               templates for your write-ups
 
 ## Running my version
 
-_Describe anything that changed about setup or commands._
+Setup is unchanged. Two things are new in the batch command:
+
+- **Every document gets a line.** One that can't be processed is written with `needs_review: true` and `processing_error`. Temporary provider errors are retried first, up to 4 attempts per call.
+- **Raw model replies are saved** next to the predictions, in `<output>.replies`. To see what a change to parsing, checks or routing does to real replies, replay them without calling the provider (from `backend/`):
+
+  ```bash
+  python -m ledgerline.cli predict --input ../data/invoices/dev --reference ../data/reference \
+      --output /tmp/after.jsonl --replay <saved run>.jsonl.replies
+  ```
+
+  Replies are matched to the exact prompt. If the prompt, the policy text or the vendor master changed, the replay stops and you need a live run.

@@ -12,7 +12,8 @@ import json
 import tempfile
 from pathlib import Path
 
-from . import db
+from . import db, extraction
+from .llm.recording import RecordingClient, ReplayClient
 from .pipeline import process_document, record_failure
 from .reference import load_reference
 
@@ -39,16 +40,22 @@ def predict(args: argparse.Namespace) -> None:
     db_path = args.db or str(Path(tempfile.mkdtemp(prefix="ledgerline-")) / "predict.db")
     conn = db.connect(db_path)
     documents = sorted(p for p in Path(args.input).iterdir() if p.suffix in SUPPORTED_SUFFIXES)
+    # Raw replies are saved next to the predictions, so a change can be tried offline with --replay.
+    if args.replay:
+        client = ReplayClient(args.replay)
+    else:
+        client = RecordingClient(extraction.get_client(), f"{args.output}.replies")
     failed = 0
     with open(args.output, "w", encoding="utf-8") as out:
         for path in documents:
+            client.document_id = path.stem
             try:
                 text = path.read_text(encoding="utf-8")
             except UnicodeDecodeError as exc:
                 text = path.read_bytes().decode("utf-8", errors="replace")
                 invoice = record_failure(conn, text, path.stem, exc, filename=path.name)
             else:
-                invoice = process_document(conn, ref, text, path.stem, filename=path.name)
+                invoice = process_document(conn, ref, text, path.stem, filename=path.name, client=client)
             failed += "processing_error" in invoice["review_reasons"]
             out.write(json.dumps(to_contract(invoice), ensure_ascii=False) + "\n")
     print(f"wrote {len(documents)} predictions to {args.output} ({failed} with processing_error)")
@@ -62,6 +69,8 @@ def main(argv: list[str] | None = None) -> None:
     p.add_argument("--reference", default=None, help="folder with vendors.csv, paid_invoices.csv, buyer.json")
     p.add_argument("--output", required=True, help="where to write predictions (JSON Lines)")
     p.add_argument("--db", default=None, help="SQLite file to use (default: a fresh temporary database)")
+    p.add_argument("--replay", default=None, metavar="REPLIES",
+                   help="answer from a saved <output>.replies file instead of calling the provider")
     args = parser.parse_args(argv)
     if args.command == "predict":
         predict(args)

@@ -4,7 +4,8 @@ from __future__ import annotations
 import json
 
 from .config import get_settings
-from .llm import LLMResponse, get_client
+from .llm import LLMClient, LLMResponse, get_client
+from .llm.recording import ReplayMiss
 from .reference import ReferenceData
 
 FIELDS = [
@@ -90,15 +91,19 @@ def parse_json_reply(text: str) -> dict:
     return json.loads(stripped)
 
 
-def extract(document_text: str, ref: ReferenceData) -> tuple[dict, list[LLMResponse]]:
+def extract(
+    document_text: str, ref: ReferenceData, client: LLMClient | None = None
+) -> tuple[dict, list[LLMResponse]]:
     """Two passes: extract, then let the model double-check its own work (+2 points on the eval)."""
-    client = get_client()
+    client = client or get_client()
     responses: list[LLMResponse] = []
     try:
         responses.append(client.complete(SYSTEM_PROMPT, build_extraction_prompt(document_text, ref)))
         data = parse_json_reply(responses[-1].text)
         responses.append(client.complete(SYSTEM_PROMPT, build_verification_prompt(document_text, data, ref)))
         data = parse_json_reply(responses[-1].text)
+    except ReplayMiss:
+        raise
     except Exception as exc:
         raise ExtractionError(f"{type(exc).__name__}: {exc}", responses) from exc
     return data, responses

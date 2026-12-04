@@ -8,8 +8,9 @@ from dataclasses import asdict
 
 from . import db
 from .extraction import ExtractionError, extract
-from .llm import LLMResponse
+from .llm import LLMClient, LLMResponse
 from .llm.pricing import cost_usd
+from .llm.recording import ReplayMiss
 from .models import Invoice, LineItem
 from .parsing import parse_amount, parse_date
 from .reference import ReferenceData
@@ -57,17 +58,20 @@ def process_document(
     document_id: str,
     org_id: str = "meridian",
     filename: str | None = None,
+    client: LLMClient | None = None,
 ) -> dict:
     """Process and store one document. A failure is stored too, as processing_error: never dropped."""
     responses: list[LLMResponse] = []
     try:
-        data, responses = extract(raw_text, ref)
+        data, responses = extract(raw_text, ref, client)
         inv = normalize(data)
         warnings = run_checks(conn, ref, inv)
         # The code checks decide routing. The model can add review reasons but never clear one, and a reply
         # without a clear opinion goes to review as processing_error (see routing.py).
         review_reasons = combine_reasons(warnings, model_reasons(data))
         return _save(conn, raw_text, document_id, org_id, filename, inv, warnings, review_reasons, responses)
+    except ReplayMiss:  # the replay itself is invalid; not a fact about the document
+        raise
     except Exception as exc:
         conn.rollback()
         if isinstance(exc, ExtractionError):
