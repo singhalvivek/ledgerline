@@ -2,11 +2,14 @@
 from __future__ import annotations
 
 import json
+import logging
 import sqlite3
 from decimal import Decimal
 
 from .config import USD_TO_INR
 from .parsing import to_paise
+
+logger = logging.getLogger(__name__)
 
 MONEY_COLUMNS = ("subtotal", "cgst", "sgst", "igst", "round_off", "total")
 
@@ -54,6 +57,16 @@ CREATE TABLE IF NOT EXISTS payments (
     amount TEXT NOT NULL,
     created_at TEXT DEFAULT CURRENT_TIMESTAMP
 );
+CREATE TABLE IF NOT EXISTS audit_log (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    org_id TEXT NOT NULL,
+    invoice_id INTEGER NOT NULL REFERENCES invoices(id),
+    document_id TEXT NOT NULL,
+    action TEXT NOT NULL,
+    user_id TEXT NOT NULL,
+    note TEXT,
+    created_at TEXT DEFAULT CURRENT_TIMESTAMP
+);
 CREATE TABLE IF NOT EXISTS llm_calls (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     invoice_id INTEGER REFERENCES invoices(id),
@@ -68,10 +81,23 @@ CREATE TABLE IF NOT EXISTS llm_calls (
 """
 
 
+UNIQUE_INDEXES = (
+    "CREATE UNIQUE INDEX IF NOT EXISTS one_payment_per_invoice ON payments (invoice_id)",
+    "CREATE UNIQUE INDEX IF NOT EXISTS one_approval_per_person ON approvals (invoice_id, user_id)",
+)
+
+
 def connect(path: str) -> sqlite3.Connection:
     conn = sqlite3.connect(path, check_same_thread=False)
     conn.row_factory = sqlite3.Row
     conn.executescript(SCHEMA)
+    for index in UNIQUE_INDEXES:
+        try:
+            conn.execute(index)
+        except sqlite3.IntegrityError as exc:
+            # The starter could pay twice. Those rows need a person, and must not stop the system from opening:
+            # approvals.py still prevents new ones.
+            logger.warning("[double entries in %s] clean them up so this can be enforced: %s", path, exc)
     return conn
 
 
@@ -85,9 +111,10 @@ def decimal_or_none(value) -> Decimal | None:
     return None if value is None else Decimal(str(value))
 
 
-def get_invoice(conn: sqlite3.Connection, invoice_id: int) -> dict | None:
+def get_invoice(conn: sqlite3.Connection, invoice_id: int, org_id: str | None = None) -> dict | None:
+    """One invoice. With `org_id`, only if it belongs to that organisation."""
     row = conn.execute("SELECT * FROM invoices WHERE id = ?", (invoice_id,)).fetchone()
-    if row is None:
+    if row is None or (org_id is not None and row["org_id"] != org_id):
         return None
     inv = dict(row)
     for col in ("line_items_json", "warnings_json", "review_reasons_json"):

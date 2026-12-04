@@ -46,11 +46,11 @@ def test_api_still_sends_amounts_as_json_numbers(client):
 
 
 def test_document_without_a_total_never_becomes_a_payment(client, monkeypatch, tmp_path):
-    # A processing_error has no total. The database refuses the payment; risk 3 will refuse the approval itself.
+    # A processing_error has no total, so there is nothing to approve.
     monkeypatch.setattr("ledgerline.extraction.get_client", lambda: FakeClient(["not json"]))
     failed = client.post("/api/invoices", files={"file": ("a.txt", b"text", "text/plain")}).json()
     assert failed["total"] is None
-    with pytest.raises(sqlite3.IntegrityError):
-        client.post(f"/api/invoices/{failed['id']}/approve", json={"user_id": "kavya", "note": "ok"})
+    response = client.post(f"/api/invoices/{failed['id']}/approve", json={"user_id": "kavya", "note": "ok"})
+    assert response.status_code == 409
     with sqlite3.connect(tmp_path / "api.db") as conn:
         assert conn.execute("SELECT COUNT(*) FROM payments").fetchone()[0] == 0

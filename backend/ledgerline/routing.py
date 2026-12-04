@@ -62,11 +62,11 @@ def combine_reasons(check_reasons: list[str], extra: list[str]) -> list[str]:
 
 
 def required_approvals(inv: Invoice) -> int:
-    """AP_POLICY.md §4.1."""
+    """AP_POLICY.md §4.1. An unknown total may be ₹5,00,000 or more, so it counts as high value."""
     if inv.document_type == "credit_note":
         return 0
     if (inv.currency or "").strip().upper() != "INR":
         return 2
-    if inv.total is not None and inv.total >= HIGH_VALUE_THRESHOLD:
+    if inv.total is None or inv.total >= HIGH_VALUE_THRESHOLD:
         return 2
     return 1
