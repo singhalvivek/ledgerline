@@ -1,8 +1,11 @@
 import json
+from pathlib import Path
+
+import pytest
 
 from ledgerline.cli import to_contract
 from ledgerline.llm.fake import CANNED_EXTRACTION, FakeClient
-from ledgerline.pipeline import process_document
+from ledgerline.pipeline import normalize, process_document
 
 from .helpers import document_for
 
@@ -61,3 +64,24 @@ def test_total_printed_in_lakh_reaches_the_approval_threshold(conn, ref, monkeyp
     monkeypatch.setattr("ledgerline.extraction.get_client", lambda: FakeClient([reply, reply]))
     invoice = process_document(conn, ref, document_for(reply), "doc")
     assert (invoice["review_reasons"], invoice["required_approvals"]) == ([], 2)
+
+
+DEV = Path(__file__).resolve().parents[2] / "data" / "invoices" / "dev"
+
+
+@pytest.mark.parametrize("returned, text, expected", [
+    # The letterhead is in capitals; the signature line says "for Sitara Industrial Supplies Pvt. Ltd."
+    ("SITARA INDUSTRIAL SUPPLIES PVT. LTD.", (DEV / "dev_001.txt").read_text(encoding="utf-8"),
+     "Sitara Industrial Supplies Pvt. Ltd."),
+    ("BHARAT ABRASIVES & CHEMICALS PVT. LTD.", (DEV / "dev_008.txt").read_text(encoding="utf-8"),
+     "Bharat Abrasives & Chemicals Pvt. Ltd."),
+    ("OM BEARINGS LLP", "OM BEARINGS LLP\nfor Om  Bearings\nLLP", "Om Bearings LLP"),  # broken over two lines
+    ("OM BEARINGS LLP", "OM BEARINGS LLP\nGSTIN 1", "OM BEARINGS LLP"),  # only capitals are printed: keep them
+    ("OM BEARINGS LLP", "OM BEARINGS LLP\nsales@om bearings llp", "OM BEARINGS LLP"),  # not a normal spelling
+    ("OM BEARINGS LLP", "OM BEARINGS LLP\nfor Om Bearings Pvt. Ltd.", "OM BEARINGS LLP"),  # another company
+    ("ROM TOOLS", "ROM TOOLS\nfor Chrom Tools", "ROM TOOLS"),  # part of a longer word
+    ("Om Bearings LLP", "OM BEARINGS LLP\nfor Om Bearings LLP", "Om Bearings LLP"),
+    (None, "OM BEARINGS LLP", None),
+])
+def test_supplier_name_in_capitals_uses_the_normal_spelling_if_printed(returned, text, expected):
+    assert normalize({"supplier_name": returned}, raw_text=text).supplier_name == expected

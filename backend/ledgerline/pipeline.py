@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import json
 import logging
+import re
 import sqlite3
 from dataclasses import asdict
 from decimal import Decimal
@@ -26,7 +27,22 @@ def _money(value) -> Decimal | None:
     return to_paise(parse_amount(value))
 
 
-def normalize(data: dict, ref: ReferenceData | None = None) -> Invoice:
+def _normal_spelling(name: str | None, raw_text: str) -> str | None:
+    """A name in capitals (a letterhead) as the document also prints it elsewhere, e.g. "for Om Bearings LLP".
+
+    Only capitalisation changes, and only to one that is printed. The vendor master isn't used.
+    """
+    if not isinstance(name, str) or not name.isupper():
+        return name
+    words = r"\s+".join(re.escape(word) for word in name.split())
+    for match in re.finditer(rf"(?<!\w){words}(?!\w)", raw_text, re.IGNORECASE):
+        printed = " ".join(match.group().split())
+        if not printed.isupper() and printed[0] == name.strip()[0]:
+            return printed
+    return name
+
+
+def normalize(data: dict, ref: ReferenceData | None = None, raw_text: str = "") -> Invoice:
     items = [
         LineItem(
             description=str(item.get("description", "")),
@@ -38,7 +54,7 @@ def normalize(data: dict, ref: ReferenceData | None = None) -> Invoice:
     ]
     inv = Invoice(
         document_type=data.get("document_type") or "invoice",
-        supplier_name=data.get("supplier_name"),
+        supplier_name=_normal_spelling(data.get("supplier_name"), raw_text),
         supplier_gstin=data.get("supplier_gstin"),
         invoice_number=data.get("invoice_number"),
         invoice_date=None,  # set below: how to read it depends on the vendor's country
@@ -73,7 +89,7 @@ def process_document(
     responses: list[LLMResponse] = []
     try:
         data, responses = extract(raw_text, ref, client)
-        inv = normalize(data, ref)
+        inv = normalize(data, ref, raw_text)
         warnings = run_checks(conn, ref, inv, org_id, raw_text)
         # The code checks decide routing. The model can only add suspicious_content, never clear a reason, and
         # a reply without a clear opinion goes to review as processing_error (see routing.py).

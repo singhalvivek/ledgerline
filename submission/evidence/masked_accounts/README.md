@@ -22,6 +22,10 @@ document and are scored the same way.
 
 - **Fields.** Nine of the ten differences are supplier names that the document prints in capitals. The old
   prompt held the vendor master, so the model returned its spelling. No GSTIN, account, IFSC, date or amount differs.
+  The code now uses the normal spelling when the document also prints it, as in "for Sitara Industrial
+  Supplies Pvt. Ltd.". Replaying these replies with that change gives 383 / 384, with routing unchanged. The one left is
+  dev_015's invoice number, printed `SIS / 26-27 / 0018` and labelled without the spaces. The table
+  and the saved predictions show the run before that change.
 - **Latency** is from two separate runs on a free tier that was returning 503s. It includes retry waits. It
   is above the CTO's target of 10 s at p95 in both runs.
 - **Cost** was worked out from the recorded tokens after the price table was fixed. The predictions files
