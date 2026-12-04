@@ -53,7 +53,7 @@ export async function listInvoices(): Promise<InvoiceSummary[]> {
 }
 
 export async function getInvoice(id: number): Promise<Invoice> {
-  const response = await fetch(`/api/invoices/${id}`);
+  const response = await fetch(`/api/invoices/${id}`, { headers: orgHeaders });
   return response.json();
 }
 
@@ -71,6 +71,10 @@ async function decide(id: number, action: "approve" | "reject", note: string): P
     headers: { ...orgHeaders, "Content-Type": "application/json" },
     body: JSON.stringify({ user_id: CURRENT_USER, note }),
   });
+  if (!response.ok) {
+    const body = await response.json().catch(() => null);
+    throw new Error(typeof body?.detail === "string" ? body.detail : `Couldn't ${action} (HTTP ${response.status})`);
+  }
   return response.json();
 }
 
