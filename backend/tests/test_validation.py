@@ -279,3 +279,14 @@ def test_foreign_document_has_no_tax_type_check(conn, ref):
 def test_tax_type_uses_the_buyer_state_from_the_reference_data(conn, ref):
     ref.buyer = {**ref.buyer, "state_code": "29"}
     assert run_checks(conn, ref, make_invoice()) == ["tax_type_mismatch"]
+
+
+def test_another_organisations_invoice_is_not_a_duplicate(conn, ref, monkeypatch):
+    monkeypatch.setattr("ledgerline.extraction.get_client", lambda: FakeClient())
+
+    def process(document_id, org_id):
+        return process_document(conn, ref, "text", document_id, org_id=org_id)["review_reasons"]
+
+    assert process("a", "other-org") == []
+    assert process("b", "meridian") == []
+    assert process("c", "meridian") == ["duplicate"]

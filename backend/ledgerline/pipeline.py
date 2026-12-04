@@ -68,7 +68,7 @@ def process_document(
     try:
         data, responses = extract(raw_text, ref, client)
         inv = normalize(data, ref)
-        warnings = run_checks(conn, ref, inv)
+        warnings = run_checks(conn, ref, inv, org_id)
         # The code checks decide routing. The model can only add suspicious_content, never clear a reason, and
         # a reply without a clear opinion goes to review as processing_error (see routing.py).
         review_reasons = combine_reasons(warnings, model_reasons(data))

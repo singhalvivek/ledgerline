@@ -124,8 +124,10 @@ def financial_year(day: date) -> int:
     return day.year if day.month >= 4 else day.year - 1
 
 
-def check_duplicate(conn: sqlite3.Connection, ref: ReferenceData, inv: Invoice) -> list[str]:
-    """Policy §3: same supplier key, normalized number and FY, already paid or already processed."""
+def check_duplicate(
+    conn: sqlite3.Connection, ref: ReferenceData, inv: Invoice, org_id: str = "meridian"
+) -> list[str]:
+    """Policy §3: same supplier key, normalized number and FY, already paid or already processed by this org."""
     key = supplier_key(inv.currency, inv.supplier_gstin, inv.supplier_name)
     number = normalize_invoice_number(inv.invoice_number)
     if inv.document_type == "credit_note" or key is None or not number or not inv.invoice_date:
@@ -137,7 +139,7 @@ def check_duplicate(conn: sqlite3.Connection, ref: ReferenceData, inv: Invoice) 
     earlier += [(supplier_key(r["currency"], r["supplier_gstin"], r["supplier_name"]), r["invoice_number"],
                  r["invoice_date"]) for r in conn.execute(
                      "SELECT currency, supplier_gstin, supplier_name, invoice_number, invoice_date FROM invoices "
-                     "WHERE document_type <> 'credit_note' AND invoice_date IS NOT NULL")]
+                     "WHERE org_id = ? AND document_type <> 'credit_note' AND invoice_date IS NOT NULL", (org_id,))]
     for other_key, other_number, other_date in earlier:
         if other_key != key or normalize_invoice_number(other_number) != number:
             continue
@@ -168,7 +170,9 @@ def check_bank_details(inv: Invoice, vendor: dict | None) -> list[str]:
     return ["bank_details_changed"] if account_changed or ifsc_changed else []
 
 
-def run_checks(conn: sqlite3.Connection, ref: ReferenceData, inv: Invoice) -> list[str]:
+def run_checks(
+    conn: sqlite3.Connection, ref: ReferenceData, inv: Invoice, org_id: str = "meridian"
+) -> list[str]:
     vendor = find_vendor(ref, inv)
     return (
         check_required_fields(inv)
@@ -179,6 +183,6 @@ def run_checks(conn: sqlite3.Connection, ref: ReferenceData, inv: Invoice) -> li
         + check_vendor_new(inv, vendor)
         + check_tax_type(inv, str(ref.buyer["state_code"]))
         + check_totals(inv)
-        + check_duplicate(conn, ref, inv)
+        + check_duplicate(conn, ref, inv, org_id)
         + check_bank_details(inv, vendor)
     )
