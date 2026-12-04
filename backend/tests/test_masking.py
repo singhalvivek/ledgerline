@@ -16,7 +16,8 @@ from ledgerline.pipeline import process_document
 from .helpers import canned
 
 DATA = Path(__file__).resolve().parents[2] / "data"
-DOCUMENTS = sorted((DATA / "invoices").rglob("*.*"))
+# Not the held-out set: tests must not read it, or it stops being a test on documents the code has never seen.
+DOCUMENTS = sorted(p for folder in ("dev", "disputed") for p in (DATA / "invoices" / folder).iterdir())
 DEV_001 = (DATA / "invoices" / "dev" / "dev_001.txt").read_text(encoding="utf-8")
 ACCOUNT = "50200012345678"  # Sitara's, on file and printed in dev_001
 NEW = "918273645546"  # not on file

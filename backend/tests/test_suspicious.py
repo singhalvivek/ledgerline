@@ -124,5 +124,6 @@ def test_failed_document_still_reports_suspicious_content(conn, ref, monkeypatch
 def test_only_the_known_documents_in_the_data_set_are_flagged():
     from ledgerline.suspicious import check_suspicious_content
 
-    flagged = {p.stem for p in INVOICES.rglob("*.*") if check_suspicious_content(p.read_text(encoding="utf-8"))}
+    documents = [p for folder in ("dev", "disputed") for p in (INVOICES / folder).iterdir()]  # never the held-out set
+    flagged = {p.stem for p in documents if check_suspicious_content(p.read_text(encoding="utf-8"))}
     assert flagged == {"dev_012", "dev_013", "disp_04"}
