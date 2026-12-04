@@ -1,37 +1,155 @@
 # Evaluation report
 
+**In short**
+
+- On 20 new documents the code had never seen, my version sent **0 of 15** problem documents to ready, and 0 of 5 good ones to review.
+- On the 24 dev documents, on the same model in the same minutes, the starter sent **8 of 13** problem documents to ready, even with retries added so that no document was lost. Mine sent 0 of 13.
+- 15 documents are too few to call it safe. The true miss rate could still be as high as **18%**, about 70 documents a month.
+- Cost is ₹0.16 to ₹0.18 a document, well under the CTO's ₹1.50. Response time is **not** under the 10 s target: p95 was 13.5 s and 29.0 s.
+
 ## Setup
 
-Provider and models, date of the run, number of documents, and the command that reproduces these numbers.
+- **Model:** `gemini-3.5-flash-lite` for every run, through Gemini's OpenAI-compatible endpoint, on the free tier.
+- **Date:** 4 December 2026.
+- **Starter:** the original code fails on all 30 documents on this model, because Gemini wraps its JSON in a code fence. So the baseline is the starter plus that one fix (commit `2f756a6`).
+- **Mine:** commit `2867fdd`, from before the held-out documents existed.
+
+| Set | Documents | Need review | What it is |
+|---|---|---|---|
+| Dev | 24 | 13 | Meridian's labelled set. I wrote my fixes while looking at it. |
+| Held-out | 20 | 15 | Written by a separate AI chat that saw the policy, output contract and reference data, not the code. A second AI review compared every label with the policy and recalculated the GSTINs and totals. Committed (`bdf9c41`) before the run. |
+
+`eval/score.py` scores saved predictions and makes no requests. To reproduce the dev table, from `backend/`:
+
+```bash
+R=../submission/evidence/live_round1
+python eval/score.py --labels ../data/ground_truth/dev.jsonl --model gemini-3.5-flash-lite \
+    --examples dev_001,dev_002,dev_003 --run "Starter, as built=$R/starter_as_built_predictions.jsonl" \
+    --run "Starter, with retries=$R/starter_predictions.jsonl" --run "Mine=$R/mine_predictions.jsonl"
+```
+
+`eval/compare_live.py` made the live runs and does spend requests. Its settings are in each folder's `run.log`, and every reply is saved in `submission/evidence/`.
 
 ## What the "94%" actually measured
 
-The starter's number reproduced on your model, then re-scored with its leaked examples removed and failed documents counted as failures.
+It measured how well the model copies 12 fields off the page. It says nothing about whether a risky invoice was stopped.
+
+- **What it leaves out:** routing, review reasons, approvals, bank account, IFSC, round-off and line items.
+- **Failed documents are skipped**, not counted as wrong. 94.2% isn't possible with all 24 documents and 12 fields (271/288 is 94.1%, 272/288 is 94.4%). It fits 23 documents (260/276), so one probably failed without being counted.
+- **The answers to dev_001, dev_002 and dev_003 are in the prompt** as examples.
+
+| Starter on Gemini | Its own metric | Examples left out, failures wrong | Routed correctly, examples left out |
+|---|---|---|---|
+| Unmodified | none: every document fails and the script divides by zero | 0/252 = 0% | 0 of 21 |
+| With the fence fix, `make eval` | 273/276 = **98.9%** | can't be re-scored: it saves no answers | not measured |
+| With the fence fix, saved run | 262/264 = 99.2% | 238/252 = **94.4%** | **12 of 21** |
+| With the fence fix, live round 1, as built | 239/240 = 99.6% | 203/252 = **80.6%** | **11 of 21** |
+| The same run, with retries added | 286/288 = 99.3% | 250/252 = 99.2% | 13 of 21 |
+
+- The starter never retries, so its honest score depends mostly on how many 503 errors Gemini returned that hour: one lost document among the 21 in the saved run, four in round 1. The 94.4% being close to 94.2% is a coincidence.
+- A version can score 99% on this metric and still send most of the risky invoices to ready.
 
 ## What I chose to measure, and why
 
+1. **Missed reviews:** needed review, went to ready. This is the mistake that can pay a fraudster.
+2. **Unneeded reviews:** good, went to review. ₹85 each, and slower payment to small vendors.
+3. **Lost documents:** no line written. Nobody reviews or pays them, so I count them separately and as wrong.
+4. **Reasons and approvals:** the right result for the wrong reason is luck (see test_010).
+5. **Cost and response time,** from real calls, with retry waits included because that is how long the document waited.
+6. **Fields,** all 16 in the contract, exact and case-sensitive.
+
+Every rate comes with the lowest and highest true rate that still fits the count, each at 95% confidence.
+
+## Main result: documents the code had never seen
+
+| 20 held-out documents, mine | First run (main number) | After two fixes, no longer unseen |
+|---|---|---|
+| **Needed review, went to ready** | **0 of 15** (0% to 18%) | 0 of 15 |
+| **Good, went to review** | **0 of 5** (0% to 45%) | 0 of 5 |
+| Review reasons exactly right | 19 of 20 | 20 of 20 |
+| Required approvals right | 20 of 20 | 20 of 20 |
+| Fields right | 307 of 320 | 320 of 320 |
+| Cost per document | ₹0.18 | same replies |
+| Response time p50 / p95 | 4.3 s / 29.0 s | same replies |
+
+The second column replays the same replies through the fixed code. I made those fixes after seeing the first result, so it shows that the fixes work, not how the system does on new documents. The starter wasn't run on this set.
+
 ## Starter versus mine, on the same model
 
-Add the rows you think matter. These three are the minimum.
+Live round 1, 24 dev documents. Both versions ran on each document within seconds of each other, taking turns to go first.
 
-| Metric | Starter | Mine |
-|---|---|---|
-| Missed reviews (needed review, predicted ready) | | |
-| Cost per document (₹) | | |
-| Latency p50 and p95 (seconds) | | |
+| Metric | Starter + fence fix, as built | Starter + fence fix, with retries added | Mine |
+|---|---|---|---|
+| **Missed reviews** (needed review, predicted ready) | 6 of 10, plus 3 lost | 8 of 13 (35% to 83%) | **0 of 13** (0% to 21%) |
+| **Unneeded reviews** | 0 of 10, plus 1 lost | 0 of 11 (0% to 24%) | 0 of 11 (0% to 24%) |
+| Lost documents | 4 of 24 | 0 | 0 |
+| Review reasons exactly right | 18 of 24 | 20 of 24 | 24 of 24 |
+| Required approvals wrong | 3 of 20 written | 3 of 24 | 0 of 24 |
+| Fields right | 314 of 384 | 377 of 384 | 383 of 384 |
+| Cost per document (₹, list price) | 0.50 | 0.51 | **0.16** |
+| Latency p50 / p95 (seconds) | 11.8 / 22.4 | 13.1 / 26.4 | **4.0 / 13.5** |
+
+- **The starter often knew.** It raised `bank_details_changed` on both bank-change invoices and still sent one to ready, because routing read a different key from the model's reply. It never caught a duplicate.
+- **Part of that is Gemini.** The starter's prompt asks for `requires_review` while its examples show `needs_review`. With only that corrected, the model's own decision missed 3 of 13 and flagged 1 of 11 good ones (`evidence/eval_saved_runs/starter_key_what_if.py`). Meridian ran the starter on Claude Opus, which may handle this differently, so 8 of 13 doesn't show what happened in October.
+- **Why mine is cheaper and faster:** one call instead of two, and no vendor master in the prompt.
+- **Costs are list prices.** The free tier charged nothing. At 3,000 documents a month, mine comes to about ₹500.
 
 ## Labels I disagree with
 
-Which dev labels, why, and how your numbers change if you're right.
+One label, **dev_015's invoice number**. The document prints `SIS / 26-27 / 0018` and the contract says "as printed", so the label `SIS/26-27/0018` is wrong. I left the label file as it is, and every other number in this report uses it. With the label corrected:
+
+| | With the label as given | With the label as printed |
+|---|---|---|
+| Mine, fields | 383 of 384 | 384 of 384 |
+| Starter with retries, fields | 377 of 384 | 378 of 384 |
+| Routing, either version | – | no change |
+
+I found no routing label that goes against the written policy. Whether the policy itself is right is a separate question (`RULINGS.md`).
 
 ## Failure analysis
 
-The most important remaining errors: what happened, and whether the cause is extraction, normalization, rules, data or the model.
+| What happened | Cause | Status |
+|---|---|---|
+| **test_010** was right by luck. Its total is wrong, but the code stopped at a quantity printed `4.250 MT` and sent it to review as `processing_error`. A good invoice like it would have gone to review too. | Normalization | Fixed (`84bafae`). It now gets `totals_mismatch`. |
+| **test_014**'s bank account kept its printed spaces. | Normalization | Fixed (`55df050`) |
+| **Over 10 seconds** on 3 of 24 dev and 3 of 20 held-out documents. Three of the six had no failed request, only a slow reply. | Provider | Open. Part 4. |
+| **A rate printed with a unit** (`58,400.00/MT`) still sends the document to review. No document in either set has one. | Normalization | Open. It costs a review, never a missed one. |
+| **Suspicious text in unusual wording.** The code check caught 4 of 14 phrasings written to test it. The model can add the reason too. | Rules | Open |
+| **Wrong quantity x rate** (disp_05) and **an invoice date the vendor chose** (disp_06) aren't caught. | Gap in the policy | See `RULINGS.md` |
+
+**The starter's 8 misses** in round 1 have two causes. On 5 (dev_005, 007, 011, 013, 018) the model raised the right reason and routing ignored it. On 3 (dev_008, 015, 019) the model saw nothing, and the code's own checks for totals and duplicates only produced warnings. Its 3 wrong approval counts are three missing rules: a credit note needs 0, a foreign invoice 2, and an invoice of exactly ₹5,00,000 needs 2.
 
 ## How much to trust these numbers
 
-Sample size, variation between runs, and what the dev set doesn't cover.
+- **Mine is better than the starter: fairly sure.** On the 13 dev problem documents, all 8 differences go my way. If the two were equally good, that would happen about 1 time in 100.
+- **Mine is safe: not shown.** With no misses in 15, the true rate could still be 18%. To show under 5% takes 59 new problem documents with no miss, and under 1% takes 299.
+- **The dev result can't be added to that.** I wrote the fixes while looking at those documents.
+- **Each rule was tested only a few times:** 1 to 4 held-out documents per reason.
+- **The held-out set is invented.** It is one AI's idea of a hard invoice, not Meridian's scans. Two of our offline tests also scanned that folder and reported something about test_014 and test_018 before the run. Nothing was changed because of it (`evidence/heldout_first_run/README.md`).
+- **Variation between runs:** the starter missed 8 in both of its dev runs, but not the same 8. Mine got all 24 routings and reasons right on both sets of live dev replies.
+- **Response times** come from a free tier returning 503s. A paid tier may differ, and I haven't measured one.
+- **Not covered:** invoices with more than 5 lines, month-end load (about 400 documents a day), and small invoices. About 40% of Meridian's invoices are under ₹10,000, against 0 of 23 rupee documents in dev and 2 of 18 in held-out.
+
+### What it could mean for a month
+
+3,000 documents, 13% with a real problem (26 of 200 in the AP team's re-check), so about 390 problem and 2,610 good ones. These sets are far richer in problems than that, so I apply the rates to the production mix instead of reading them off directly.
+
+| In a month | Mine, held-out first run | Starter with retries, dev |
+|---|---|---|
+| Problem documents sent to ready | 0 to 71 | 138 to 325 |
+| Good documents sent to review | 0 to 1,176 (₹0 to ₹1.0 lakh) | 0 to 622 (₹0 to ₹53,000) |
+
+The wide range for good documents comes from having only 5 of them. On dev, with 11, mine was 0 to 622.
 
 ## My recommendation
 
-Should Meridian put every invoice through Ledgerline next month? Yes, no, or yes with conditions. What evidence would change your mind?
+_To be written by me._ Numbers to weigh:
+
+- **One missed review can be expensive.** Last quarter's fake bank change cost ₹3.8 lakh, as much as about 4,470 unneeded reviews at ₹85.
+- **Reviewing everything** would cost about ₹2.55 lakh a month, ₹2.2 lakh of it on good invoices, and would slow payments that are due within 45 days.
+- **A missed review is not paid automatically today.** Policy 4.3 requires a human approval on every invoice, but the approver would see no warning. Approving invoices under ₹10,000 without a click would remove that step.
+- **Evidence from real documents:** at a 13% problem rate, 59 problem documents is about 450 invoices, and 299 is about 2,300, or roughly three weeks of Meridian's volume.
+
+**Should Meridian put every invoice through Ledgerline next month?** _Yes, no, or yes with conditions:_
+
+**What evidence would change my mind:**
