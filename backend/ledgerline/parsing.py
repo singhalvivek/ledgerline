@@ -15,6 +15,10 @@ AMOUNT_PATTERN = re.compile(
     r"\s*(?:(?P<unit>lakh|crore)s?)?\s*(?:inr|rupees|usd|eur|gbp)?\s*(?:/-)?\s*(?:only)?"
 )
 
+# A quantity with its unit, such as "1,200 kg" or "6 Nos.". Digits in the unit ("2 boxes of 12") make it unclear.
+QUANTITY_PATTERN = re.compile(r"(?P<number>-?\s*[\d.,]*\d)\s*(?P<unit>[^\W\d_]\D*)")
+MULTIPLIER = re.compile(r"lakh|\blacs?\b|crore|hundred|thousand|million", re.IGNORECASE)
+
 
 def parse_amount(value) -> Decimal | None:
     """'₹ 1,23,456.00' -> Decimal('123456.00'). Also Rs., INR, /-, lakh and crore (policy §1).
@@ -36,6 +40,14 @@ def parse_amount(value) -> Decimal | None:
         raise ValueError(f"not an amount: {value!r}")
     amount = Decimal(match["number"].replace(",", "")) * UNITS.get(match["unit"], Decimal(1))
     return -amount if negative or match["sign1"] or match["sign2"] else amount
+
+
+def parse_quantity(value) -> Decimal | None:
+    """Like parse_amount, but a unit of measure may follow: '4.5 MT' -> Decimal('4.5'). Still refuses to guess."""
+    match = QUANTITY_PATTERN.fullmatch(value.strip()) if isinstance(value, str) else None
+    if match is None or MULTIPLIER.search(match["unit"]):
+        return parse_amount(value)  # no unit, or "2 lakh"
+    return parse_amount(match["number"])
 
 
 def to_paise(amount: Decimal | None) -> Decimal | None:

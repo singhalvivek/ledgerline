@@ -3,7 +3,7 @@ from decimal import Decimal
 
 import pytest
 
-from ledgerline.parsing import parse_amount, parse_date
+from ledgerline.parsing import parse_amount, parse_date, parse_quantity
 
 
 def test_parse_amount_indian_grouping():
@@ -80,3 +80,25 @@ def test_parse_amount_printed_forms(printed, value):
 def test_parse_amount_refuses_to_guess(printed):
     with pytest.raises(ValueError):  # the document goes to review as processing_error
         parse_amount(printed)
+
+
+@pytest.mark.parametrize("printed, value", [
+    ("12", "12"), (12.0, "12"), ("1,200", "1200"), ("", None), (None, None), ("2 lakh", "200000"),  # as before
+    ("7.500 MT", "7.500"), ("1,200 kg", "1200"), ("40 NOS", "40"), ("6 Nos.", "6"), ("25kg", "25"), ("3 M.T.", "3"),
+    ("18 sq. ft.", "18"), ("5 m²", "5"), ("10 Box (large)", "10"), ("-2 pcs", "-2"), ("12 किलो", "12"), ("4 Lacquer tins", "4"),
+])
+def test_parse_quantity_reads_the_number_and_drops_the_unit(printed, value):
+    assert parse_quantity(printed) == (None if value is None else Decimal(value))
+
+
+@pytest.mark.parametrize("printed", [
+    "MT", "10 x 20", "2 boxes of 12", "12 / 15 nos", "2 lakh nos", "2 lac nos", "3 Lacs pcs", "3 thousand pcs", "1.2.3 kg", "12 Box/100", True,
+])
+def test_unclear_quantity_is_refused_not_guessed(printed):
+    with pytest.raises(ValueError, match="not a quantity|not an amount"):
+        parse_quantity(printed)
+
+
+def test_amounts_still_refuse_units():
+    with pytest.raises(ValueError, match="not an amount"):
+        parse_amount("7.500 MT")

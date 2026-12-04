@@ -14,7 +14,7 @@ from .llm import LLMClient, LLMResponse
 from .llm.pricing import cost_usd
 from .llm.recording import ReplayMiss
 from .models import Invoice, LineItem
-from .parsing import parse_amount, parse_date, to_paise
+from .parsing import parse_amount, parse_date, parse_quantity, to_paise
 from .reference import ReferenceData
 from .routing import combine_reasons, model_reasons, required_approvals as approvals_for
 from .suspicious import check_suspicious_content
@@ -46,7 +46,7 @@ def normalize(data: dict, ref: ReferenceData | None = None, raw_text: str = "") 
     items = [
         LineItem(
             description=str(item.get("description", "")),
-            quantity=parse_amount(item.get("quantity")),
+            quantity=parse_quantity(item.get("quantity")),
             unit_price=parse_amount(item.get("unit_price")),
             amount=_money(item.get("amount")) or Decimal("0.00"),
         )
