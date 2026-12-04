@@ -12,6 +12,7 @@ from decimal import Decimal
 
 from .models import Invoice
 from .reference import ReferenceData
+from .suspicious import check_suspicious_content
 
 GSTIN_PATTERN = re.compile(r"\d{2}[A-Z]{5}\d{4}[A-Z][1-9A-Z]Z[0-9A-Z]")
 GSTIN_ALPHABET = "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ"
@@ -171,7 +172,7 @@ def check_bank_details(inv: Invoice, vendor: dict | None) -> list[str]:
 
 
 def run_checks(
-    conn: sqlite3.Connection, ref: ReferenceData, inv: Invoice, org_id: str = "meridian"
+    conn: sqlite3.Connection, ref: ReferenceData, inv: Invoice, org_id: str = "meridian", raw_text: str = ""
 ) -> list[str]:
     vendor = find_vendor(ref, inv)
     return (
@@ -185,4 +186,5 @@ def run_checks(
         + check_totals(inv)
         + check_duplicate(conn, ref, inv, org_id)
         + check_bank_details(inv, vendor)
+        + check_suspicious_content(raw_text)
     )

@@ -16,6 +16,7 @@ from .models import Invoice, LineItem
 from .parsing import parse_amount, parse_date, to_paise
 from .reference import ReferenceData
 from .routing import combine_reasons, model_reasons, required_approvals as approvals_for
+from .suspicious import check_suspicious_content
 from .validation import find_vendor, run_checks
 
 logger = logging.getLogger(__name__)
@@ -73,7 +74,7 @@ def process_document(
     try:
         data, responses = extract(raw_text, ref, client)
         inv = normalize(data, ref)
-        warnings = run_checks(conn, ref, inv, org_id)
+        warnings = run_checks(conn, ref, inv, org_id, raw_text)
         # The code checks decide routing. The model can only add suspicious_content, never clear a reason, and
         # a reply without a clear opinion goes to review as processing_error (see routing.py).
         review_reasons = combine_reasons(warnings, model_reasons(data))
@@ -98,8 +99,9 @@ def record_failure(
 ) -> dict:
     """Store a document that couldn't be processed, with no extracted fields, and send it to review."""
     logger.warning("[processing_error] %s: %s", filename or document_id, error)
-    return _save(conn, raw_text, document_id, org_id, filename, normalize({}), [], ["processing_error"],
-                 responses or [])
+    warnings = check_suspicious_content(raw_text)  # the one check that doesn't need extracted fields
+    return _save(conn, raw_text, document_id, org_id, filename, normalize({}), warnings,
+                 [*warnings, "processing_error"], responses or [])
 
 
 def _save(
