@@ -143,13 +143,74 @@ The wide range for good documents comes from having only 5 of them. On dev, with
 
 ## My recommendation
 
-_To be written by me._ Numbers to weigh:
+**Should Meridian put every invoice through Ledgerline next month? Yes, with conditions.** For the first 450 invoices, a person also checks every one by hand, including those Ledgerline marks ready.
 
-- **One missed review can be expensive.** Last quarter's fake bank change cost ₹3.8 lakh, as much as about 4,470 unneeded reviews at ₹85.
-- **Reviewing everything** would cost about ₹2.55 lakh a month, ₹2.2 lakh of it on good invoices, and would slow payments that are due within 45 days.
-- **A missed review is not paid automatically today.** Policy 4.3 requires a human approval on every invoice, but the approver would see no warning. Approving invoices under ₹10,000 without a click would remove that step.
-- **Evidence from real documents:** at a 13% problem rate, 59 problem documents is about 450 invoices, and 299 is about 2,300, or roughly three weeks of Meridian's volume.
+### Why yes
 
-**Should Meridian put every invoice through Ledgerline next month?** _Yes, no, or yes with conditions:_
+It is clearly better than the starter when both use the same model:
 
-**What evidence would change my mind:**
+| Gemini, same 24 dev documents | Starter, with the fence fix and retries added | Mine |
+|---|---|---|
+| Problem invoices sent to ready | 8 of 13 | **0 of 13** |
+| Good invoices sent to review | 0 of 11 | 0 of 11 |
+| Cost per document | ₹0.51 | **₹0.16** |
+| Typical response time (p50) | 13.1 s | **4.0 s** |
+
+It also missed none of the 15 problem invoices it had never seen. Meridian runs the starter on Claude Opus, which I didn't test, so the gap in production may be different.
+
+Under the written policy, no labelled document was missed. The conditions below are there because 15 new invoices are too few to prove it is safe. Two disputed invoices, disp_05 and disp_06, do go to ready because the policy has no rule for them (see `RULINGS.md`).
+
+### The conditions
+
+1. **Check the first 450 invoices fully by hand,** at the start of the month.
+2. **Keep a person's approval on every invoice during the first month,** including those under ₹10,000. Policy 4.3 already requires it. This is one click on a ready invoice, not a full check: after the 450, only flagged invoices are checked in detail.
+3. **Decide on "no click under ₹10,000" after the first month,** from the result of the 450. It also needs the Finance Controller to change the policy.
+
+### Why 450
+
+I want to be about 95% sure that Ledgerline misses fewer than 5 in 100 problem invoices.
+
+- **59 problem invoices are needed.** If the true miss rate were 5%, the chance of getting 59 right in a row would be under 5% (0.95⁵⁹ ≈ 4.8%).
+- **About 450 invoices contain 59 problems.** The AP team's re-check found a problem in 13% of invoices (26 of 200), and 59 ÷ 0.13 ≈ 454.
+
+| Invoices checked by hand | Problems expected | If none are missed, the true miss rate could still be up to | Cost at ₹85 each |
+|---|---|---|---|
+| 50 | 6 | 39% | ₹4,250 |
+| 100 | 13 | 21% | ₹8,500 |
+| 230 | 30 | 10% | ₹19,550 |
+| **450** | **59** | **5%** | **₹38,250** |
+| 2,300 | 299 | 1% | ₹1,95,500 |
+
+### Why this helps
+
+- **It tests Ledgerline on Meridian's real invoices.** So far it has seen 15 new problem documents, all invented, and the true miss rate could still be 18%.
+- **It can find misses.** A missed problem sits in the ready pile, so checking only the flagged invoices would never show one.
+- **The extra cost is small and paid once.** About 59 of the 450 would be reviewed anyway, so the extra work is about 391 invoices, or ₹33,000. Last quarter's fake bank change cost ₹3.8 lakh.
+- **Review stays manageable.** After the 450, the AP team reviews only what Ledgerline flags: about 390 invoices a month (₹33,000) if it flags only real problems, against 3,000 (₹2.55 lakh) if everything is checked by hand.
+
+### How we evaluate the first month
+
+1. The reviewer checks each of the 450 without seeing Ledgerline's answer, so it can't influence them.
+2. The two answers are compared, invoice by invoice.
+3. We count the problem invoices Ledgerline marked ready, and the good ones it sent to review.
+
+| Result of the 450 | What happens next |
+|---|---|
+| No problem invoice marked ready | Review only the flagged invoices from then on. Consider "no click under ₹10,000". |
+| One or more marked ready | Find the cause, fix it, and check another 450 new invoices by hand. |
+| A changed bank account or a duplicate marked ready | Stop, and go back to checking every invoice by hand until it is fixed. |
+
+If the 450 contain fewer than 59 real problems, we keep checking until we reach 59, because that is the number the 5% rests on.
+
+### How this weighs the two mistakes
+
+- **A missed review costs far more than an unneeded one.** ₹3.8 lakh is as much as about 4,470 unneeded reviews at ₹85.
+- **Reviewing everything for good is not the answer either.** About ₹2.2 lakh of the ₹2.55 lakh a month would go on good invoices, and it would slow payments that are due within 45 days.
+- **Dropping the click under ₹10,000 now is too early.** It would save up to about ₹89,000 a month. But if those invoices have problems as often as the rest, up to 28 bad ones a month could be paid with nobody looking, at the top of today's 18% range.
+
+### What evidence would change my mind
+
+- **Towards a full yes:** no misses among 59 real problem invoices.
+- **Towards no:** a changed bank account or a duplicate marked ready, or misses that continue after a fix.
+
+Even with no misses, a 5% rate could still mean about 20 missed problems a month. So removing the approval click should start with the small invoices, where a mistake costs least, and not with all of them at once.
