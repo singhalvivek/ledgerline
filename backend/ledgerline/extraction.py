@@ -66,11 +66,21 @@ VENDOR MASTER (CSV):
 """
 
 
+def parse_json_reply(text: str) -> dict:
+    """Parse a model reply as JSON, accepting a Markdown code fence around it (Gemini adds ```json)."""
+    stripped = text.strip()
+    if stripped.startswith("```"):
+        stripped = stripped.split("\n", 1)[1] if "\n" in stripped else ""
+        if stripped.rstrip().endswith("```"):
+            stripped = stripped.rstrip()[:-3]
+    return json.loads(stripped)
+
+
 def extract(document_text: str, ref: ReferenceData) -> tuple[dict, list[LLMResponse]]:
     """Two passes: extract, then let the model double-check its own work (+2 points on the eval)."""
     client = get_client()
     first = client.complete(SYSTEM_PROMPT, build_extraction_prompt(document_text, ref))
-    data = json.loads(first.text)
+    data = parse_json_reply(first.text)
     second = client.complete(SYSTEM_PROMPT, build_verification_prompt(document_text, data, ref))
-    data = json.loads(second.text)
+    data = parse_json_reply(second.text)
     return data, [first, second]
