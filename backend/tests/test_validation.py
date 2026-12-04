@@ -1,7 +1,9 @@
 from datetime import date
 
+import pytest
+
 from ledgerline.models import Invoice, LineItem
-from ledgerline.validation import check_duplicate, check_tax_type, check_totals, is_valid_gstin
+from ledgerline.validation import check_duplicate, check_tax_type, check_totals, is_valid_gstin, run_checks
 
 SITARA_GSTIN = "27AAKCS4821M1ZW"
 NARMADA_GSTIN = "24AAOFN2207Q1ZX"
@@ -92,3 +94,38 @@ def test_duplicate_of_paid_invoice(conn, ref):
 
 def test_new_invoice_is_not_a_duplicate(conn, ref):
     assert check_duplicate(conn, ref, make_invoice()) == []
+
+
+def set_onboarded_on(ref, value):
+    sitara = next(v for v in ref.vendors if v["gstin"] == SITARA_GSTIN)
+    sitara["onboarded_on"] = value
+
+
+def test_clean_invoice_has_no_reasons(conn, ref):
+    assert run_checks(conn, ref, make_invoice()) == []
+
+
+def test_credit_note_is_flagged(conn, ref):
+    assert "credit_note" in run_checks(conn, ref, make_invoice(document_type="credit_note"))
+
+
+@pytest.mark.parametrize("currency", ["USD", "EUR"])
+def test_foreign_currency_is_flagged(conn, ref, currency):
+    assert "foreign_currency" in run_checks(conn, ref, make_invoice(currency=currency))
+
+
+@pytest.mark.parametrize("onboarded_on, is_new", [
+    ("2026-02-01", True),    # 83 days before the 2026-04-25 invoice
+    ("2026-01-26", True),    # 89 days: fewer than 90
+    ("2026-01-25", False),   # exactly 90 days: not new
+    ("2026-05-01", True),    # onboarded after the invoice date
+    ("2023-02-10", False),   # Sitara's real onboarding date
+])
+def test_vendor_new_within_90_days(conn, ref, onboarded_on, is_new):
+    set_onboarded_on(ref, onboarded_on)
+    assert ("vendor_new" in run_checks(conn, ref, make_invoice())) is is_new
+
+
+def test_unreadable_onboarding_date_is_a_processing_error(conn, ref):
+    set_onboarded_on(ref, "10/02/2023")
+    assert "processing_error" in run_checks(conn, ref, make_invoice())

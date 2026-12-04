@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import re
 import sqlite3
+from datetime import date
 
 from .models import Invoice
 from .reference import ReferenceData
@@ -42,6 +43,25 @@ def find_vendor(ref: ReferenceData, supplier_name: str | None) -> dict | None:
 
 def check_vendor(vendor: dict | None) -> list[str]:
     return [] if vendor else ["vendor_unknown"]
+
+
+def check_credit_note(inv: Invoice) -> list[str]:
+    return ["credit_note"] if inv.document_type == "credit_note" else []
+
+
+def check_foreign_currency(inv: Invoice) -> list[str]:
+    return [] if (inv.currency or "").strip().upper() == "INR" else ["foreign_currency"]
+
+
+def check_vendor_new(inv: Invoice, vendor: dict | None) -> list[str]:
+    """Policy §3: the vendor was onboarded fewer than 90 days before the document date."""
+    if not vendor or not inv.invoice_date:
+        return []
+    try:
+        onboarded_on = date.fromisoformat(vendor.get("onboarded_on", "").strip())
+    except ValueError:  # bad reference data: don't guess, send it to a person
+        return ["processing_error"]
+    return ["vendor_new"] if (inv.invoice_date - onboarded_on).days < 90 else []
 
 
 def check_gstin(inv: Invoice) -> list[str]:
@@ -92,8 +112,11 @@ def check_bank_details(inv: Invoice, vendor: dict | None) -> list[str]:
 def run_checks(conn: sqlite3.Connection, ref: ReferenceData, inv: Invoice) -> list[str]:
     vendor = find_vendor(ref, inv.supplier_name)
     return (
-        check_gstin(inv)
+        check_credit_note(inv)
+        + check_foreign_currency(inv)
+        + check_gstin(inv)
         + check_vendor(vendor)
+        + check_vendor_new(inv, vendor)
         + check_tax_type(inv)
         + check_totals(inv)
         + check_duplicate(conn, ref, inv)
