@@ -55,16 +55,25 @@ def predict(args: argparse.Namespace) -> None:
     db_path = args.db or str(Path(tempfile.mkdtemp(prefix="ledgerline-")) / "predict.db")
     conn = db.connect(db_path)
     documents = sorted(p for p in Path(args.input).iterdir() if p.suffix in SUPPORTED_SUFFIXES)
-    # Raw replies are saved next to the predictions, so a change can be tried offline with --replay.
+    # Raw replies are saved next to the predictions, so a change can be tried offline with --replay. The fallback
+    # model's go in their own file, because both models answer the same prompt. A replay uses a fallback only if
+    # the recorded run had one.
     if args.replay:
         client = ReplayClient(args.replay)
+        fallback_replies = Path(f"{args.replay}.fallback")
+        fallback = ReplayClient(fallback_replies) if fallback_replies.exists() else None
     else:
         client = RecordingClient(extraction.get_client(), f"{args.output}.replies")
+        fallback = extraction.get_fallback_client()
+        fallback = fallback and RecordingClient(fallback, f"{args.output}.replies.fallback")
     failed = 0
     with open(args.output, "w", encoding="utf-8") as out:
         for path in documents:
             client.document_id = path.stem
-            invoice = process_bytes(conn, ref, path.read_bytes(), path.stem, filename=path.name, client=client)
+            if fallback:
+                fallback.document_id = path.stem
+            invoice = process_bytes(conn, ref, path.read_bytes(), path.stem, filename=path.name, client=client,
+                                    fallback=fallback)
             failed += "processing_error" in invoice["review_reasons"]
             out.write(json.dumps(to_contract(invoice), ensure_ascii=False) + "\n")
     print(f"wrote {len(documents)} predictions to {args.output} ({failed} with processing_error)")

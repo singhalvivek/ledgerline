@@ -189,4 +189,6 @@ Two things are new in the batch command:
 
 **Two rulings are behind flags**, off by default (see `submission/RULINGS.md`): `LEDGERLINE_FLAG_LINE_ARITHMETIC=1` and `LEDGERLINE_FLAG_DATED_AFTER_EMAIL=1`. Each adds its own review reason, and every prediction carries one extra field, `review_details`, which maps a reason code to a plain-language explanation for the reviewer (`{}` when there is none).
 
+**A fallback model**, off unless `LLM_FALLBACK_MODEL` is set (provider: `LLM_FALLBACK_PROVIDER`, or the main one), reads a document once more when the main model's reading would go to review as `processing_error`. Its replies are saved in `<output>.replies.fallback`, and `--replay` uses them when that file exists.
+
 **Costs** come from the price list in `backend/ledgerline/llm/pricing.py`. For a model that isn't listed, add it there or set `LLM_USD_PER_MTOK=input,output`; otherwise `cost_inr` is null.

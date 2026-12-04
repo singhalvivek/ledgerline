@@ -5,15 +5,14 @@ import json
 import logging
 import re
 import sqlite3
-from dataclasses import asdict
+from dataclasses import asdict, dataclass
 from decimal import Decimal
 
-from . import db
+from . import db, masking
 from .extraction import ExtractionError, extract
 from .flags import flagged_checks
 from .llm import LLMClient, LLMResponse
 from .llm.pricing import cost_usd
-from .llm.recording import ReplayMiss
 from .models import Invoice, LineItem
 from .parsing import parse_amount, parse_date, parse_quantity, to_paise
 from .reference import ReferenceData
@@ -82,6 +81,46 @@ def normalize(data: dict, ref: ReferenceData | None = None, raw_text: str = "") 
     return inv
 
 
+@dataclass
+class _Reading:
+    """One model's reading of a document: its reply and the invoice made from it, or why there is none."""
+
+    responses: list[LLMResponse]
+    data: dict | None = None
+    inv: Invoice | None = None
+    error: Exception | None = None
+
+
+def _read(raw_text: str, ref: ReferenceData, client: LLMClient | None) -> _Reading:
+    try:
+        data, responses = extract(raw_text, ref, client)
+    except ExtractionError as exc:  # the provider failed after its retries, or the reply wasn't JSON
+        return _Reading(exc.responses, error=exc)
+    try:
+        return _Reading(responses, data, normalize(data, ref, raw_text))
+    except Exception as exc:  # an amount or date that can't be read
+        return _Reading(responses, data, error=exc)
+
+
+def _assess(conn: sqlite3.Connection, ref: ReferenceData, reading: _Reading, org_id: str, raw_text: str):
+    """Warnings, review reasons and the flagged rules' explanations for a reading that produced an invoice."""
+    warnings = run_checks(conn, ref, reading.inv, org_id, raw_text)
+    # The code checks decide routing. The model can only add suspicious_content, never clear a reason, and
+    # a reply without a clear opinion goes to review as processing_error (see routing.py).
+    review_reasons = combine_reasons(warnings, model_reasons(reading.data))
+    return warnings, review_reasons, flagged_checks(inv=reading.inv, raw_text=raw_text)
+
+
+def _usable(conn: sqlite3.Connection, ref: ReferenceData, reading: _Reading, org_id: str, raw_text: str) -> bool:
+    """False if this reading would send the document to review as processing_error."""
+    if reading.error is not None:
+        return False
+    try:
+        return "processing_error" not in _assess(conn, ref, reading, org_id, raw_text)[1]
+    except Exception:  # the checks themselves failed: that is a processing_error too
+        return False
+
+
 def process_document(
     conn: sqlite3.Connection,
     ref: ReferenceData,
@@ -90,28 +129,36 @@ def process_document(
     org_id: str = "meridian",
     filename: str | None = None,
     client: LLMClient | None = None,
+    fallback: LLMClient | None = None,
 ) -> dict:
-    """Process and store one document. A failure is stored too, as processing_error: never dropped."""
-    responses: list[LLMResponse] = []
+    """Process and store one document. A failure is stored too, as processing_error: never dropped.
+
+    If the main model's reading would go to review as processing_error, `fallback` (when given) reads the document
+    once more, and its reading is used if it passes. A real review reason never calls it, nor does masking that
+    refused to send the document. Every reply received is recorded, because each was paid for.
+    """
+    reading = _read(raw_text, ref, client)
+    responses = list(reading.responses)
+    refused = isinstance(reading.error, ExtractionError) and isinstance(reading.error.__cause__, masking.AccountLeak)
+    if fallback is not None and not refused and not _usable(conn, ref, reading, org_id, raw_text):
+        logger.warning("[fallback] %s: asking %s", filename or document_id, getattr(fallback, "model", "it"))
+        second = _read(raw_text, ref, fallback)
+        responses += second.responses
+        # Its reading if it passes. If neither does, the main model's, unless only the fallback's has fields.
+        if _usable(conn, ref, second, org_id, raw_text) or (reading.error and not second.error):
+            reading = second
+
+    if reading.error is not None:
+        return record_failure(conn, raw_text, document_id, reading.error, org_id, filename, responses)
     try:
-        data, responses = extract(raw_text, ref, client)
-        inv = normalize(data, ref, raw_text)
         # Check and save as one step, so of two copies arriving together the second sees the first. The lock is
-        # taken after the model has replied, so nobody waits on the provider.
+        # taken after the models have replied, so nobody waits on a provider.
         conn.execute("BEGIN IMMEDIATE")
-        warnings = run_checks(conn, ref, inv, org_id, raw_text)
-        # The code checks decide routing. The model can only add suspicious_content, never clear a reason, and
-        # a reply without a clear opinion goes to review as processing_error (see routing.py).
-        review_reasons = combine_reasons(warnings, model_reasons(data))
-        details = flagged_checks(inv, raw_text)  # what the flagged rules found, in words for the reviewer
-        return _save(conn, raw_text, document_id, org_id, filename, inv, warnings, review_reasons, responses,
-                     details)
-    except ReplayMiss:  # the replay itself is invalid; not a fact about the document
-        raise
+        warnings, review_reasons, details = _assess(conn, ref, reading, org_id, raw_text)
+        return _save(conn, raw_text, document_id, org_id, filename, reading.inv, warnings, review_reasons,
+                     responses, details)
     except Exception as exc:
         conn.rollback()
-        if isinstance(exc, ExtractionError):
-            responses = exc.responses
         return record_failure(conn, raw_text, document_id, exc, org_id, filename, responses)
 
 
@@ -123,6 +170,7 @@ def process_bytes(
     org_id: str = "meridian",
     filename: str | None = None,
     client: LLMClient | None = None,
+    fallback: LLMClient | None = None,
 ) -> dict:
     """Process a file as received, from the batch folder or an upload. One that isn't UTF-8 goes to review."""
     try:
@@ -130,7 +178,8 @@ def process_bytes(
     except UnicodeDecodeError as exc:
         return record_failure(conn, content.decode("utf-8", errors="replace"), document_id, exc, org_id, filename)
     text = text.replace("\r\n", "\n").replace("\r", "\n")
-    return process_document(conn, ref, text, document_id, org_id=org_id, filename=filename, client=client)
+    return process_document(conn, ref, text, document_id, org_id=org_id, filename=filename, client=client,
+                            fallback=fallback)
 
 
 def record_failure(

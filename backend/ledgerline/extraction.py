@@ -4,7 +4,7 @@ from __future__ import annotations
 import json
 
 from . import masking
-from .llm import LLMClient, LLMResponse, get_client
+from .llm import LLMClient, LLMResponse, get_client, get_fallback_client  # noqa: F401 (tests patch it here)
 from .llm.recording import ReplayMiss
 from .reference import ReferenceData
 
