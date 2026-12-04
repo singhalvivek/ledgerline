@@ -64,8 +64,10 @@ def check_tax_type(inv: Invoice) -> list[str]:
 def check_totals(inv: Invoice) -> list[str]:
     if inv.total is None:
         return []
-    computed = sum(item.amount for item in inv.line_items) + inv.cgst + inv.sgst + inv.igst
-    return [] if computed == inv.total else ["totals_mismatch"]
+    computed = sum(item.amount for item in inv.line_items) + inv.cgst + inv.sgst + inv.igst + inv.round_off
+    # Policy §3: more than ₹1.00 off is a mismatch; exactly ₹1.00 is within tolerance. Amounts are still
+    # floats here, so compare the difference rounded to paise.
+    return [] if round(abs(computed - inv.total), 2) <= 1.00 else ["totals_mismatch"]
 
 
 def check_duplicate(conn: sqlite3.Connection, ref: ReferenceData, inv: Invoice) -> list[str]:

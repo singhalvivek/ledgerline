@@ -65,6 +65,26 @@ def test_totals_mismatch_detected():
     assert check_totals(make_invoice(total=150.0)) == ["totals_mismatch"]
 
 
+def test_totals_include_round_off():
+    # 100 + 9 + 9 - 1.50 = 116.50: a match once round-off is counted (it is 1.50 off without it).
+    assert check_totals(make_invoice(round_off=-1.50, total=116.50)) == []
+
+
+def test_totals_difference_of_exactly_one_rupee_is_within_tolerance():
+    assert check_totals(make_invoice(total=119.00)) == []
+
+
+def test_totals_small_paise_difference_is_within_tolerance():
+    # Like dev_001: lines + taxes = 23458.40, round-off -0.40, total 23458.00.
+    invoice = make_invoice(line_items=[LineItem("Bolts", 12.0, 1450.0, 17400.0), LineItem("Washers", 4.0, 620.0, 2480.0)],
+                           cgst=1789.20, sgst=1789.20, round_off=-0.40, total=23458.00)
+    assert check_totals(invoice) == []
+
+
+def test_totals_difference_over_one_rupee_is_a_mismatch():
+    assert check_totals(make_invoice(total=119.01)) == ["totals_mismatch"]
+
+
 def test_duplicate_of_paid_invoice(conn, ref):
     invoice = make_invoice(invoice_number="SIS/26-27/0018")
     assert check_duplicate(conn, ref, invoice) == ["duplicate"]
