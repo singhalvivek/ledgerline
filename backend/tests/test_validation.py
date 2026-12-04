@@ -1,5 +1,6 @@
 import json
 from datetime import date
+from decimal import Decimal
 
 import pytest
 
@@ -10,6 +11,11 @@ from ledgerline.validation import check_duplicate, check_tax_type, check_totals,
 
 SITARA_GSTIN = "27AAKCS4821M1ZW"
 NARMADA_GSTIN = "24AAOFN2207Q1ZX"
+
+
+def exact(value):
+    """Let the tests write amounts as 118.0 while the code gets exact decimals."""
+    return Decimal(str(value)) if isinstance(value, float) else value
 
 
 def make_invoice(**overrides) -> Invoice:
@@ -33,7 +39,9 @@ def make_invoice(**overrides) -> Invoice:
         line_items=[LineItem("Widget", 1.0, 100.0, 100.0)],
     )
     fields.update(overrides)
-    return Invoice(**fields)
+    fields["line_items"] = [LineItem(i.description, *map(exact, (i.quantity, i.unit_price, i.amount)))
+                            for i in fields["line_items"]]
+    return Invoice(**{name: exact(value) for name, value in fields.items()})
 
 
 def test_valid_gstin_accepted():

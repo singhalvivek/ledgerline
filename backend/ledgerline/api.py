@@ -50,7 +50,7 @@ def list_invoices(org_id: str = Depends(get_org), conn=Depends(get_conn)):
         "needs_review FROM invoices WHERE org_id = ? ORDER BY id DESC",
         (org_id,),
     ).fetchall()
-    return [dict(r) for r in rows]
+    return [{**dict(r), "total": db.decimal_or_none(r["total"])} for r in rows]
 
 
 @app.get("/api/invoices/{invoice_id}")
@@ -74,7 +74,8 @@ def approve_invoice(invoice_id: int, body: DecisionRequest, conn=Depends(get_con
     if approvals >= invoice["required_approvals"]:
         status = "approved"
         conn.execute("UPDATE invoices SET status = 'approved' WHERE id = ?", (invoice_id,))
-        conn.execute("INSERT INTO payments (invoice_id, amount) VALUES (?, ?)", (invoice_id, invoice["total"]))
+        conn.execute("INSERT INTO payments (invoice_id, amount) VALUES (?, ?)",
+                     (invoice_id, db.amount_text(invoice["total"])))
     conn.commit()
     return {"id": invoice_id, "approvals": approvals, "required_approvals": invoice["required_approvals"],
             "status": status}

@@ -3,8 +3,12 @@ from __future__ import annotations
 
 import json
 import sqlite3
+from decimal import Decimal
 
 from .config import USD_TO_INR
+from .parsing import to_paise
+
+MONEY_COLUMNS = ("subtotal", "cgst", "sgst", "igst", "round_off", "total")
 
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS invoices (
@@ -19,12 +23,12 @@ CREATE TABLE IF NOT EXISTS invoices (
     invoice_number TEXT,
     invoice_date TEXT,
     currency TEXT,
-    subtotal REAL,
-    cgst REAL,
-    sgst REAL,
-    igst REAL,
-    round_off REAL,
-    total REAL,
+    subtotal TEXT,
+    cgst TEXT,
+    sgst TEXT,
+    igst TEXT,
+    round_off TEXT,
+    total TEXT,
     bank_account TEXT,
     ifsc TEXT,
     po_number TEXT,
@@ -47,7 +51,7 @@ CREATE TABLE IF NOT EXISTS approvals (
 CREATE TABLE IF NOT EXISTS payments (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     invoice_id INTEGER NOT NULL REFERENCES invoices(id),
-    amount REAL NOT NULL,
+    amount TEXT NOT NULL,
     created_at TEXT DEFAULT CURRENT_TIMESTAMP
 );
 CREATE TABLE IF NOT EXISTS llm_calls (
@@ -71,6 +75,16 @@ def connect(path: str) -> sqlite3.Connection:
     return conn
 
 
+def amount_text(amount: Decimal | None) -> str | None:
+    """SQLite has no decimal type, so amounts are stored as text. None stays NULL."""
+    return None if amount is None else str(amount)
+
+
+def decimal_or_none(value) -> Decimal | None:
+    """The reverse of amount_text. Databases made before that hold REAL, which str() also reads correctly."""
+    return None if value is None else Decimal(str(value))
+
+
 def get_invoice(conn: sqlite3.Connection, invoice_id: int) -> dict | None:
     row = conn.execute("SELECT * FROM invoices WHERE id = ?", (invoice_id,)).fetchone()
     if row is None:
@@ -78,6 +92,11 @@ def get_invoice(conn: sqlite3.Connection, invoice_id: int) -> dict | None:
     inv = dict(row)
     for col in ("line_items_json", "warnings_json", "review_reasons_json"):
         inv[col.removesuffix("_json")] = json.loads(inv.pop(col) or "[]")
+    for col in MONEY_COLUMNS:
+        inv[col] = to_paise(decimal_or_none(inv[col]))
+    for item in inv["line_items"]:
+        for key in ("quantity", "unit_price", "amount"):
+            item[key] = decimal_or_none(item[key])
     inv["needs_review"] = bool(inv["needs_review"])
     usage = conn.execute(
         "SELECT COUNT(*) AS calls, COALESCE(SUM(input_tokens), 0) AS input_tokens, "

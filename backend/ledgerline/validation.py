@@ -8,6 +8,7 @@ from __future__ import annotations
 import re
 import sqlite3
 from datetime import date
+from decimal import Decimal
 
 from .models import Invoice
 from .reference import ReferenceData
@@ -108,10 +109,9 @@ def check_tax_type(inv: Invoice, buyer_state: str = BUYER_STATE_CODE) -> list[st
 def check_totals(inv: Invoice) -> list[str]:
     if inv.total is None:
         return []
-    computed = sum(item.amount for item in inv.line_items) + inv.cgst + inv.sgst + inv.igst + inv.round_off
-    # Policy §3: more than ₹1.00 off is a mismatch; exactly ₹1.00 is within tolerance. Amounts are still
-    # floats here, so compare the difference rounded to paise.
-    return [] if round(abs(computed - inv.total), 2) <= 1.00 else ["totals_mismatch"]
+    computed = sum((item.amount for item in inv.line_items), Decimal(0)) + inv.cgst + inv.sgst + inv.igst + inv.round_off
+    # Policy §3: more than ₹1.00 off is a mismatch; exactly ₹1.00 is within tolerance.
+    return [] if abs(computed - inv.total) <= Decimal("1.00") else ["totals_mismatch"]
 
 
 def normalize_invoice_number(number: str | None) -> str:

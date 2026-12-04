@@ -7,6 +7,8 @@ doesn't give a clear opinion is treated as unreliable and goes to review as `pro
 """
 from __future__ import annotations
 
+from decimal import Decimal
+
 from .models import Invoice
 
 # AP_POLICY.md §3. New codes are allowed only behind a flag.
@@ -19,7 +21,7 @@ REVIEW_REASONS = frozenset({
 # is a reason not to trust its reply.
 MODEL_REASONS = frozenset({"suspicious_content", "processing_error"})
 
-HIGH_VALUE_THRESHOLD = 500000.00  # AP_POLICY.md §4.1: ₹5,00,000.00 *or more* needs two approvals
+HIGH_VALUE_THRESHOLD = Decimal("500000.00")  # AP_POLICY.md §4.1: ₹5,00,000.00 *or more* needs two approvals
 
 
 def model_reasons(data: dict) -> list[str]:

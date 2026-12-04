@@ -5,6 +5,7 @@ import json
 import logging
 import sqlite3
 from dataclasses import asdict
+from decimal import Decimal
 
 from . import db
 from .extraction import ExtractionError, extract
@@ -12,12 +13,16 @@ from .llm import LLMClient, LLMResponse
 from .llm.pricing import cost_usd
 from .llm.recording import ReplayMiss
 from .models import Invoice, LineItem
-from .parsing import parse_amount, parse_date
+from .parsing import parse_amount, parse_date, to_paise
 from .reference import ReferenceData
 from .routing import combine_reasons, model_reasons, required_approvals as approvals_for
 from .validation import find_vendor, run_checks
 
 logger = logging.getLogger(__name__)
+
+
+def _money(value) -> Decimal | None:
+    return to_paise(parse_amount(value))
 
 
 def normalize(data: dict, ref: ReferenceData | None = None) -> Invoice:
@@ -26,7 +31,7 @@ def normalize(data: dict, ref: ReferenceData | None = None) -> Invoice:
             description=str(item.get("description", "")),
             quantity=parse_amount(item.get("quantity")),
             unit_price=parse_amount(item.get("unit_price")),
-            amount=parse_amount(item.get("amount")) or 0.0,
+            amount=_money(item.get("amount")) or Decimal("0.00"),
         )
         for item in data.get("line_items") or []
     ]
@@ -37,12 +42,12 @@ def normalize(data: dict, ref: ReferenceData | None = None) -> Invoice:
         invoice_number=data.get("invoice_number"),
         invoice_date=None,  # set below: how to read it depends on the vendor's country
         currency=data.get("currency") or "INR",
-        subtotal=parse_amount(data.get("subtotal")),
-        cgst=parse_amount(data.get("cgst")) or 0.0,
-        sgst=parse_amount(data.get("sgst")) or 0.0,
-        igst=parse_amount(data.get("igst")) or 0.0,
-        round_off=parse_amount(data.get("round_off")) or 0.0,
-        total=parse_amount(data.get("total")),
+        subtotal=_money(data.get("subtotal")),
+        cgst=_money(data.get("cgst")) or Decimal("0.00"),
+        sgst=_money(data.get("sgst")) or Decimal("0.00"),
+        igst=_money(data.get("igst")) or Decimal("0.00"),
+        round_off=_money(data.get("round_off")) or Decimal("0.00"),
+        total=_money(data.get("total")),
         bank_account=data.get("bank_account"),
         ifsc=data.get("ifsc"),
         po_number=data.get("po_number"),
@@ -121,8 +126,9 @@ def _save(
         (
             org_id, document_id, filename, raw_text, inv.document_type, inv.supplier_name, inv.supplier_gstin,
             inv.invoice_number, inv.invoice_date.isoformat() if inv.invoice_date else None, inv.currency,
-            inv.subtotal, inv.cgst, inv.sgst, inv.igst, inv.round_off, inv.total, inv.bank_account, inv.ifsc,
-            inv.po_number, inv.notes, json.dumps([asdict(i) for i in inv.line_items]), json.dumps(warnings),
+            *(db.amount_text(getattr(inv, column)) for column in db.MONEY_COLUMNS), inv.bank_account, inv.ifsc,
+            inv.po_number, inv.notes, json.dumps([asdict(i) for i in inv.line_items], default=str),
+            json.dumps(warnings),
             int(needs_review), json.dumps(review_reasons), required_approvals, status,
         ),
     )

@@ -10,6 +10,7 @@ from __future__ import annotations
 import argparse
 import json
 import tempfile
+from decimal import Decimal
 from pathlib import Path
 
 from . import db, extraction
@@ -23,11 +24,24 @@ TEXT_FIELDS = ["document_type", "supplier_name", "supplier_gstin", "invoice_numb
                "bank_account", "ifsc", "po_number"]
 
 
+def _plain(value: Decimal | None, places: int = 0) -> str | None:
+    """12.0 -> "12" and 1450 -> "1450.00" with places=2. Extra printed digits are kept."""
+    if value is None:
+        return None
+    text = format(value.normalize(), "f")
+    return f"{value:.{places}f}" if len(text.partition(".")[2]) < places else text
+
+
+def _line_item(item: dict) -> dict:
+    return {"description": item["description"], "quantity": _plain(item["quantity"]),
+            "unit_price": _plain(item["unit_price"], 2), "amount": _plain(item["amount"], 2)}
+
+
 def to_contract(invoice: dict) -> dict:
     out = {"document_id": invoice["document_id"]}
     out.update({f: invoice[f] for f in TEXT_FIELDS})
     out.update({f: None if invoice[f] is None else f"{invoice[f]:.2f}" for f in MONEY_FIELDS})
-    out["line_items"] = invoice["line_items"]
+    out["line_items"] = [_line_item(item) for item in invoice["line_items"]]
     out["needs_review"] = invoice["needs_review"]
     out["review_reasons"] = invoice["review_reasons"]
     out["required_approvals"] = invoice["required_approvals"]

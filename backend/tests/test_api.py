@@ -1,7 +1,10 @@
+import sqlite3
+
 import pytest
 from fastapi.testclient import TestClient
 
 from ledgerline.api import app
+from ledgerline.llm.fake import FakeClient
 
 
 @pytest.fixture
@@ -28,3 +31,24 @@ def test_upload_list_get_approve(client):
 def test_stats_counts_processed_documents(client):
     client.post("/api/invoices", files={"file": ("a.txt", b"text", "text/plain")})
     assert client.get("/api/stats").json()["invoices_processed"] == 1
+
+
+def test_api_still_sends_amounts_as_json_numbers(client):
+    # The review UI formats numbers, not strings.
+    uploaded = client.post("/api/invoices", files={"file": ("a.txt", b"text", "text/plain")}).json()
+    detail = client.get(f"/api/invoices/{uploaded['id']}").json()
+    listed = client.get("/api/invoices").json()[0]
+    for value in (uploaded["total"], detail["total"], listed["total"]):
+        assert isinstance(value, (int, float)) and value == 23458
+    assert isinstance(detail["line_items"][0]["amount"], (int, float))
+
+
+def test_document_without_a_total_never_becomes_a_payment(client, monkeypatch, tmp_path):
+    # A processing_error has no total. The database refuses the payment; risk 3 will refuse the approval itself.
+    monkeypatch.setattr("ledgerline.extraction.get_client", lambda: FakeClient(["not json"]))
+    failed = client.post("/api/invoices", files={"file": ("a.txt", b"text", "text/plain")}).json()
+    assert failed["total"] is None
+    with pytest.raises(sqlite3.IntegrityError):
+        client.post(f"/api/invoices/{failed['id']}/approve", json={"user_id": "kavya", "note": "ok"})
+    with sqlite3.connect(tmp_path / "api.db") as conn:
+        assert conn.execute("SELECT COUNT(*) FROM payments").fetchone()[0] == 0

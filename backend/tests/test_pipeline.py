@@ -1,5 +1,6 @@
 import json
 
+from ledgerline.cli import to_contract
 from ledgerline.llm.fake import CANNED_EXTRACTION, FakeClient
 from ledgerline.pipeline import process_document
 
@@ -34,3 +35,27 @@ def test_printed_date_is_day_first_for_indian_vendors_and_month_first_for_us_one
     # dev_014: CloudNimbus is a US vendor in the vendor master, so 04/03/2026 is 3 April.
     assert _invoice_date(conn, ref, monkeypatch, currency="USD", supplier_gstin=None,
                          supplier_name="CloudNimbus Inc.") == "2026-04-03"
+
+
+def test_amounts_stay_exact_decimals_from_reply_to_database(conn, ref, fake_llm):
+    invoice = process_document(conn, ref, "INVOICE TEXT", "doc")
+    assert str(invoice["cgst"]) == "1789.20"
+    assert str(invoice["total"]) == "23458.00"
+    assert str(invoice["line_items"][0]["amount"]) == "17400.00"
+    stored = conn.execute("SELECT typeof(total), total, typeof(cgst), cgst FROM invoices").fetchone()
+    assert tuple(stored) == ("text", "23458.00", "text", "1789.20")
+
+
+def test_line_items_in_the_contract_are_strings(conn, ref, fake_llm):
+    line = to_contract(process_document(conn, ref, "INVOICE TEXT", "doc"))["line_items"][0]
+    assert line == {"description": "SS Hex Bolt M10x40 (Box/100)", "quantity": "12", "unit_price": "1450.00",
+                    "amount": "17400.00"}
+
+
+def test_total_printed_in_lakh_reaches_the_approval_threshold(conn, ref, monkeypatch):
+    item = {"description": "Press", "quantity": "1", "unit_price": "5 lakh", "amount": "Rs. 5,00,000/-"}
+    reply = json.dumps({**CANNED_EXTRACTION, "line_items": [item], "subtotal": "5 lakh", "cgst": "0.00",
+                        "sgst": "0.00", "round_off": "0.00", "total": "Rs. 5 lakh"})
+    monkeypatch.setattr("ledgerline.extraction.get_client", lambda: FakeClient([reply, reply]))
+    invoice = process_document(conn, ref, "text", "doc")
+    assert (invoice["review_reasons"], invoice["required_approvals"]) == ([], 2)
