@@ -57,22 +57,6 @@ Copy amounts and dates exactly as they are printed in the document.
 """
 
 
-def build_verification_prompt(document_text: str, extraction: dict, ref: ReferenceData) -> str:
-    return f"""You extracted the JSON below from a vendor document. Check every field against the document and our AP policy, fix anything that is wrong, and return the corrected JSON object with the same keys.
-
-EXTRACTION:
-{json.dumps(extraction, indent=2)}
-
-AP POLICY:
-{ref.policy_text}
-
-VENDOR MASTER (CSV):
-{ref.vendors_csv}
-
-{document_text}
-"""
-
-
 class ExtractionError(Exception):
     """Extraction failed. Carries the replies already received, because they were paid for."""
 
@@ -94,13 +78,13 @@ def parse_json_reply(text: str) -> dict:
 def extract(
     document_text: str, ref: ReferenceData, client: LLMClient | None = None
 ) -> tuple[dict, list[LLMResponse]]:
-    """Two passes: extract, then let the model double-check its own work (+2 points on the eval)."""
+    """One call. A second one, asking the model to check its own reply, used to corrupt good answers: it replaced
+    a misread GSTIN with the one on file (disp_01) and recalculated a printed amount (disp_05).
+    """
     client = client or get_client()
     responses: list[LLMResponse] = []
     try:
         responses.append(client.complete(SYSTEM_PROMPT, build_extraction_prompt(document_text, ref)))
-        data = parse_json_reply(responses[-1].text)
-        responses.append(client.complete(SYSTEM_PROMPT, build_verification_prompt(document_text, data, ref)))
         data = parse_json_reply(responses[-1].text)
     except ReplayMiss:
         raise

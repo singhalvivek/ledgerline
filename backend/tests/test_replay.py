@@ -36,15 +36,15 @@ def predict(folder, output, *extra):
 
 def test_run_saves_every_raw_reply_untouched(folder, tmp_path, monkeypatch):
     fenced = f"```json\n{GOOD}\n```"
-    use(monkeypatch, FakeClient([fenced, GOOD, "not json"]))
+    use(monkeypatch, FakeClient([fenced, "not json"]))
     predict(folder, tmp_path / "out.jsonl")
     lines = (tmp_path / "out.jsonl.replies").read_text(encoding="utf-8").splitlines()
     records = [json.loads(line) for line in lines]
-    assert [(r["document_id"], r["text"]) for r in records] == [("a", fenced), ("a", GOOD), ("b", "not json")]
+    assert [(r["document_id"], r["text"]) for r in records] == [("a", fenced), ("b", "not json")]
 
 
 def test_replay_gives_the_same_predictions_without_a_provider(folder, tmp_path, monkeypatch):
-    use(monkeypatch, FakeClient([GOOD, GOOD, "not json"]))
+    use(monkeypatch, FakeClient([GOOD, "not json"]))
     live = predict(folder, tmp_path / "live.jsonl")
     no_provider(monkeypatch)
     replayed = predict(folder, tmp_path / "replayed.jsonl", "--replay", str(tmp_path / "live.jsonl.replies"))

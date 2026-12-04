@@ -20,7 +20,7 @@ def test_extract_accepts_gemini_fenced_reply(monkeypatch, ref):
 
     assert data["invoice_number"] == "VL/0931"
     assert data["total"] == "141600.00"
-    assert len(responses) == 2
+    assert len(responses) == 1
 
 
 @pytest.mark.parametrize("text", [

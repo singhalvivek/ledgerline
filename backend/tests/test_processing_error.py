@@ -58,12 +58,11 @@ def test_file_that_is_not_utf8_gets_a_line(tmp_path, monkeypatch):
     assert_processing_error(rows[0])
 
 
-@pytest.mark.parametrize("replies, calls", [(["not json"], 1), ([GOOD, "not json"], 2)])
-def test_calls_made_before_the_failure_are_still_counted(conn, ref, monkeypatch, replies, calls):
-    use(monkeypatch, FakeClient(replies))
+def test_call_with_an_unusable_reply_is_still_counted(conn, ref, monkeypatch):
+    use(monkeypatch, FakeClient(["not json"]))
     invoice = process_document(conn, ref, "text", "doc")
     assert_processing_error(invoice)
-    assert invoice["usage"]["llm_calls"] == calls
+    assert invoice["usage"]["llm_calls"] == 1
     assert invoice["usage"]["input_tokens"] > 0
 
 
