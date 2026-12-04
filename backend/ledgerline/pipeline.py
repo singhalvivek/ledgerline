@@ -2,17 +2,21 @@
 from __future__ import annotations
 
 import json
+import logging
 import sqlite3
 from dataclasses import asdict
 
 from . import db
-from .extraction import extract
+from .extraction import ExtractionError, extract
+from .llm import LLMResponse
 from .llm.pricing import cost_usd
 from .models import Invoice, LineItem
 from .parsing import parse_amount, parse_date
 from .reference import ReferenceData
 from .routing import combine_reasons, model_reasons, required_approvals as approvals_for
 from .validation import run_checks
+
+logger = logging.getLogger(__name__)
 
 
 def normalize(data: dict) -> Invoice:
@@ -54,13 +58,49 @@ def process_document(
     org_id: str = "meridian",
     filename: str | None = None,
 ) -> dict:
-    data, responses = extract(raw_text, ref)
-    inv = normalize(data)
-    warnings = run_checks(conn, ref, inv)
+    """Process and store one document. A failure is stored too, as processing_error: never dropped."""
+    responses: list[LLMResponse] = []
+    try:
+        data, responses = extract(raw_text, ref)
+        inv = normalize(data)
+        warnings = run_checks(conn, ref, inv)
+        # The code checks decide routing. The model can add review reasons but never clear one, and a reply
+        # without a clear opinion goes to review as processing_error (see routing.py).
+        review_reasons = combine_reasons(warnings, model_reasons(data))
+        return _save(conn, raw_text, document_id, org_id, filename, inv, warnings, review_reasons, responses)
+    except Exception as exc:
+        conn.rollback()
+        if isinstance(exc, ExtractionError):
+            responses = exc.responses
+        return record_failure(conn, raw_text, document_id, exc, org_id, filename, responses)
 
-    # The code checks decide routing. The model can add review reasons but never clear one, and a reply
-    # without a clear opinion goes to review as processing_error (see routing.py).
-    review_reasons = combine_reasons(warnings, model_reasons(data))
+
+def record_failure(
+    conn: sqlite3.Connection,
+    raw_text: str,
+    document_id: str,
+    error: Exception,
+    org_id: str = "meridian",
+    filename: str | None = None,
+    responses: list[LLMResponse] | None = None,
+) -> dict:
+    """Store a document that couldn't be processed, with no extracted fields, and send it to review."""
+    logger.warning("[processing_error] %s: %s", filename or document_id, error)
+    return _save(conn, raw_text, document_id, org_id, filename, normalize({}), [], ["processing_error"],
+                 responses or [])
+
+
+def _save(
+    conn: sqlite3.Connection,
+    raw_text: str,
+    document_id: str,
+    org_id: str,
+    filename: str | None,
+    inv: Invoice,
+    warnings: list[str],
+    review_reasons: list[str],
+    responses: list[LLMResponse],
+) -> dict:
     needs_review = bool(review_reasons)
     required_approvals = approvals_for(inv)
     status = "needs_review" if needs_review else "ready_for_approval"
