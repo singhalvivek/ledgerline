@@ -43,6 +43,15 @@ def test_missing_gstin_rejected():
     assert not is_valid_gstin(None)
 
 
+def test_intra_state_cgst_sgst_is_fine():
+    # Sitara is in Maharashtra (27), like the buyer: CGST + SGST is the correct tax type.
+    assert check_tax_type(make_invoice()) == []
+
+
+def test_intra_state_igst_is_a_mismatch():
+    assert check_tax_type(make_invoice(cgst=0.0, sgst=0.0, igst=18.0)) == ["tax_type_mismatch"]
+
+
 def test_inter_state_igst_is_fine():
     invoice = make_invoice(supplier_gstin=NARMADA_GSTIN, cgst=0.0, sgst=0.0, igst=18.0)
     assert check_tax_type(invoice) == []

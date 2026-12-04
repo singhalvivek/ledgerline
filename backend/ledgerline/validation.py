@@ -13,7 +13,7 @@ from .reference import ReferenceData
 
 GSTIN_PATTERN = re.compile(r"\d{2}[A-Z]{5}\d{4}[A-Z][1-9A-Z]Z[0-9A-Z]")
 GSTIN_ALPHABET = "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ"
-BUYER_STATE_CODE = 27  # Maharashtra
+BUYER_STATE_CODE = "27"  # Maharashtra; a string, because it is compared with the GSTIN's first two characters
 
 
 def gstin_checksum(first14: str) -> str:
