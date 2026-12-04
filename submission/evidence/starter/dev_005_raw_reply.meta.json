@@ -1,0 +1,15 @@
+{
+  "captured_at": "2026-12-04T12:15:49.509660+00:00",
+  "document": "dev_005.eml",
+  "provider": "openai_compat",
+  "model": "gemini-3.5-flash-lite",
+  "base_url": "https://generativelanguage.googleapis.com/v1beta/openai/",
+  "prompt_sha256": "298f442504a2c9ccc0d79f4146f09ee6196eb053f976e9d14287694746f562b2",
+  "prompt_chars": 18761,
+  "input_tokens": 7272,
+  "output_tokens": 356,
+  "latency_ms": 4147,
+  "reply_chars": 730,
+  "reply_starts_with": "```json\n{\n  \"document_type\": \"invoice\",\n",
+  "starter_json_loads": "JSONDecodeError: Expecting value: line 1 column 1 (char 0)"
+}
