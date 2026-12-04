@@ -16,8 +16,10 @@ def parse_amount(value) -> float | None:
     return float(cleaned)
 
 
-def parse_date(value) -> date | None:
-    """Accept whatever date format the vendor printed."""
+def parse_date(value, month_first: bool = False) -> date | None:
+    """Read a printed date. Day first, except for US vendors (policy §1); year-first dates are never swapped."""
     if not value:
         return None
-    return dateparser.parse(str(value)).date()
+    text = str(value).strip()
+    year_first = text[:4].isdigit()
+    return dateparser.parse(text, dayfirst=not (month_first or year_first), yearfirst=year_first).date()

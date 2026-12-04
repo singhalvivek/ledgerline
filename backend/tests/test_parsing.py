@@ -24,8 +24,17 @@ def test_parse_date_iso():
 
 
 def test_parse_date_with_slashes():
-    assert parse_date("03/04/2026") == date(2026, 3, 4)
+    # Policy §1: Indian vendors print the day first. (This test used to expect 4 March.)
+    assert parse_date("03/04/2026") == date(2026, 4, 3)
 
 
 def test_parse_date_day_first_when_unambiguous():
     assert parse_date("25/04/2026") == date(2026, 4, 25)
+
+
+def test_parse_date_day_first_with_dashes_and_dots():
+    assert parse_date("03-04-2026") == parse_date("03.04.2026") == date(2026, 4, 3)
+
+
+def test_parse_date_year_first_is_never_swapped():
+    assert parse_date("2026-04-03") == parse_date("2026/04/03") == date(2026, 4, 3)

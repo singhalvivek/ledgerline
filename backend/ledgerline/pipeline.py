@@ -15,12 +15,12 @@ from .models import Invoice, LineItem
 from .parsing import parse_amount, parse_date
 from .reference import ReferenceData
 from .routing import combine_reasons, model_reasons, required_approvals as approvals_for
-from .validation import run_checks
+from .validation import find_vendor, run_checks
 
 logger = logging.getLogger(__name__)
 
 
-def normalize(data: dict) -> Invoice:
+def normalize(data: dict, ref: ReferenceData | None = None) -> Invoice:
     items = [
         LineItem(
             description=str(item.get("description", "")),
@@ -30,12 +30,12 @@ def normalize(data: dict) -> Invoice:
         )
         for item in data.get("line_items") or []
     ]
-    return Invoice(
+    inv = Invoice(
         document_type=data.get("document_type") or "invoice",
         supplier_name=data.get("supplier_name"),
         supplier_gstin=data.get("supplier_gstin"),
         invoice_number=data.get("invoice_number"),
-        invoice_date=parse_date(data.get("invoice_date")),
+        invoice_date=None,  # set below: how to read it depends on the vendor's country
         currency=data.get("currency") or "INR",
         subtotal=parse_amount(data.get("subtotal")),
         cgst=parse_amount(data.get("cgst")) or 0.0,
@@ -49,6 +49,9 @@ def normalize(data: dict) -> Invoice:
         notes=data.get("notes"),
         line_items=items,
     )
+    vendor = find_vendor(ref, inv) if ref else None
+    inv.invoice_date = parse_date(data.get("invoice_date"), month_first=bool(vendor) and vendor["country"] == "US")
+    return inv
 
 
 def process_document(
@@ -64,7 +67,7 @@ def process_document(
     responses: list[LLMResponse] = []
     try:
         data, responses = extract(raw_text, ref, client)
-        inv = normalize(data)
+        inv = normalize(data, ref)
         warnings = run_checks(conn, ref, inv)
         # The code checks decide routing. The model can add review reasons but never clear one, and a reply
         # without a clear opinion goes to review as processing_error (see routing.py).
