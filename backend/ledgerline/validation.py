@@ -59,8 +59,9 @@ def find_vendor(ref: ReferenceData, inv: Invoice) -> dict | None:
 
 
 def check_required_fields(inv: Invoice) -> list[str]:
-    """Without these, the duplicate, vendor_new and totals checks can't run, and would pass silently."""
-    complete = inv.invoice_number and inv.invoice_date and inv.total is not None
+    """Without these, the duplicate, vendor_new, totals and credit note checks would pass silently."""
+    complete = (inv.document_type in ("invoice", "credit_note") and inv.invoice_number and inv.invoice_date
+                and inv.total is not None)
     return [] if complete else ["processing_error"]
 
 

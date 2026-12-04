@@ -51,10 +51,24 @@ def test_recorded_gemini_reply_without_requires_review_goes_to_review(conn, ref,
 
 
 def test_model_listing_a_reason_but_saying_false_still_goes_to_review(conn, ref, monkeypatch):
-    # dev_011, dev_013, dev_024 on Gemini: the right reason, with requires_review false.
-    invoice = run(conn, ref, monkeypatch, canned(requires_review=False, review_reasons=["vendor_new"]))
+    # dev_013 on Gemini: the right reason, with requires_review false.
+    invoice = run(conn, ref, monkeypatch, canned(requires_review=False, review_reasons=["suspicious_content"]))
     assert invoice["needs_review"] is True
-    assert invoice["review_reasons"] == ["vendor_new"]
+    assert invoice["review_reasons"] == ["suspicious_content"]
+
+
+@pytest.mark.parametrize("code", ["vendor_new", "bank_details_changed", "duplicate", "tax_type_mismatch"])
+def test_model_cannot_add_a_reason_the_code_decides(conn, ref, monkeypatch, code):
+    # dev_021: the model said vendor_new for a vendor onboarded in 2023.
+    invoice = run(conn, ref, monkeypatch, canned(requires_review=True, review_reasons=[code]))
+    assert invoice["review_reasons"] == []
+    assert invoice["needs_review"] is False
+
+
+def test_unknown_document_type_is_a_processing_error(conn, ref, monkeypatch):
+    # The credit_note check relies on this field, and the model's own credit_note reason no longer counts.
+    reply = canned(document_type="Credit Note", requires_review=True, review_reasons=["credit_note"])
+    assert run(conn, ref, monkeypatch, reply)["review_reasons"] == ["processing_error"]
 
 
 def test_code_check_routes_to_review_even_when_the_model_says_ready(conn, ref, monkeypatch):

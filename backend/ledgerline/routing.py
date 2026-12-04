@@ -1,8 +1,9 @@
 """Routing: decide needs_review, review reasons and required approvals in code.
 
-The deterministic checks in validation.py are authoritative. The model's opinion is only ever added
-on top: it can raise a review reason, never clear one. A reply that doesn't give a clear opinion is
-treated as unreliable and goes to review as `processing_error` (AP_POLICY.md §3).
+The deterministic checks in validation.py are authoritative. The model can't clear a reason, and can add
+only `suspicious_content`, which takes judgement; the code decides every other rule itself. A reply that
+doesn't give a clear opinion is treated as unreliable and goes to review as `processing_error`
+(AP_POLICY.md §3).
 """
 from __future__ import annotations
 
@@ -14,6 +15,10 @@ REVIEW_REASONS = frozenset({
     "tax_type_mismatch", "totals_mismatch", "foreign_currency", "suspicious_content", "processing_error",
 })
 
+# What the model may add. processing_error is here because a model saying it couldn't read the document
+# is a reason not to trust its reply.
+MODEL_REASONS = frozenset({"suspicious_content", "processing_error"})
+
 HIGH_VALUE_THRESHOLD = 500000.00  # AP_POLICY.md §4.1: ₹5,00,000.00 *or more* needs two approvals
 
 
@@ -22,20 +27,22 @@ def model_reasons(data: dict) -> list[str]:
 
     Unreliable means any of: `requires_review` missing or not a JSON boolean, `review_reasons` missing or
     not a list, a reason code that isn't in the policy, or `requires_review: true` with no valid reason.
-    `requires_review: false` never removes a reason: the reasons listed are still added.
+    `requires_review: false` never removes a reason. Policy codes the code decides itself are ignored.
     """
     requires_review = data.get("requires_review")
     listed = data.get("review_reasons")
     reliable = isinstance(requires_review, bool) and isinstance(listed, list)
 
     reasons: list[str] = []
+    valid = 0
     for code in listed if isinstance(listed, list) else []:
         if isinstance(code, str) and code in REVIEW_REASONS:
-            if code not in reasons:
+            valid += 1
+            if code in MODEL_REASONS and code not in reasons:
                 reasons.append(code)
         else:
             reliable = False
-    if requires_review is True and not reasons:
+    if requires_review is True and not valid:
         reliable = False
 
     if not reliable and "processing_error" not in reasons:

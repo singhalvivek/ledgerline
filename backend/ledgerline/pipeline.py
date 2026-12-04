@@ -69,8 +69,8 @@ def process_document(
         data, responses = extract(raw_text, ref, client)
         inv = normalize(data, ref)
         warnings = run_checks(conn, ref, inv)
-        # The code checks decide routing. The model can add review reasons but never clear one, and a reply
-        # without a clear opinion goes to review as processing_error (see routing.py).
+        # The code checks decide routing. The model can only add suspicious_content, never clear a reason, and
+        # a reply without a clear opinion goes to review as processing_error (see routing.py).
         review_reasons = combine_reasons(warnings, model_reasons(data))
         return _save(conn, raw_text, document_id, org_id, filename, inv, warnings, review_reasons, responses)
     except ReplayMiss:  # the replay itself is invalid; not a fact about the document
