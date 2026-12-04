@@ -1,8 +1,11 @@
+import json
 from datetime import date
 
 import pytest
 
+from ledgerline.llm.fake import CANNED_EXTRACTION, FakeClient
 from ledgerline.models import Invoice, LineItem
+from ledgerline.pipeline import process_document
 from ledgerline.validation import check_duplicate, check_tax_type, check_totals, is_valid_gstin, run_checks
 
 SITARA_GSTIN = "27AAKCS4821M1ZW"
@@ -176,3 +179,54 @@ def test_every_gstin_in_the_vendor_master_is_valid(ref):
 @pytest.mark.parametrize("field", ["invoice_number", "invoice_date", "total"])
 def test_missing_key_field_is_a_processing_error(conn, ref, field):
     assert "processing_error" in run_checks(conn, ref, make_invoice(**{field: None}))
+
+
+# --- Duplicates (policy §3: same supplier key, normalized number and financial year; not credit notes) ---
+
+PAID = "SIS/26-27/0018"  # Sitara, 2026-04-02, in paid_invoices.csv
+
+
+@pytest.mark.parametrize("number", ["SIS / 26-27 / 0018", "sis-26-27-0018", "SIS.26.27#0018"])
+def test_duplicate_is_found_however_the_number_is_printed(conn, ref, number):  # dev_015
+    assert check_duplicate(conn, ref, make_invoice(invoice_number=number)) == ["duplicate"]
+
+
+def test_duplicate_is_found_by_gstin_when_the_name_is_printed_differently(conn, ref):
+    invoice = make_invoice(invoice_number=PAID, supplier_name="Sitara Indl. Supplies")
+    assert check_duplicate(conn, ref, invoice) == ["duplicate"]
+
+
+def test_leading_zeros_in_the_number_are_significant(conn, ref):
+    assert check_duplicate(conn, ref, make_invoice(invoice_number="SIS/26-27/18")) == []
+
+
+@pytest.mark.parametrize("invoice_date, expected", [
+    (date(2026, 3, 31), ["duplicate"]),  # FY 2025-26, like the paid invoice of 2025-06-10
+    (date(2026, 4, 1), []),              # FY 2026-27: the vendor restarted its numbering (dev_016)
+])
+def test_same_number_is_a_duplicate_only_in_the_same_financial_year(conn, ref, invoice_date, expected):
+    invoice = make_invoice(supplier_name="Malwa Steel Traders", supplier_gstin="23AAHFM7702K1Z9",
+                           invoice_number="0007", invoice_date=invoice_date)
+    assert check_duplicate(conn, ref, invoice) == expected
+
+
+def test_credit_note_is_not_checked_for_duplicates(conn, ref):
+    invoice = make_invoice(document_type="credit_note", invoice_number=PAID)
+    assert check_duplicate(conn, ref, invoice) == []
+
+
+def test_foreign_duplicate_is_found_by_name(conn, ref):
+    invoice = make_invoice(currency="USD", supplier_gstin=None, supplier_name="CloudNimbus, Inc",
+                           invoice_number="CN-2026-03288", invoice_date=date(2026, 3, 3))
+    assert check_duplicate(conn, ref, invoice) == ["duplicate"]
+
+
+def test_second_copy_in_the_same_batch_is_a_duplicate_but_not_of_a_credit_note(conn, ref, monkeypatch):
+    def process(document_id, **overrides):
+        reply = json.dumps({**CANNED_EXTRACTION, **overrides})
+        monkeypatch.setattr("ledgerline.extraction.get_client", lambda: FakeClient([reply, reply]))
+        return process_document(conn, ref, "text", document_id)["review_reasons"]
+
+    assert process("a", document_type="credit_note") == ["credit_note"]
+    assert process("b") == []
+    assert process("c", invoice_number="SIS 26-27 0042", supplier_name="Sitara") == ["duplicate"]

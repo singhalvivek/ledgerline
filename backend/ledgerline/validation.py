@@ -113,15 +113,38 @@ def check_totals(inv: Invoice) -> list[str]:
     return [] if round(abs(computed - inv.total), 2) <= 1.00 else ["totals_mismatch"]
 
 
+def normalize_invoice_number(number: str | None) -> str:
+    """Policy §1: uppercase, without spaces and / - # . (leading zeros are significant)."""
+    return re.sub(r"[\s/\-#.]", "", str(number or "")).upper()
+
+
+def financial_year(day: date) -> int:
+    """The year the Indian financial year starts in: 1 April to 31 March."""
+    return day.year if day.month >= 4 else day.year - 1
+
+
 def check_duplicate(conn: sqlite3.Connection, ref: ReferenceData, inv: Invoice) -> list[str]:
-    row = conn.execute(
-        "SELECT id FROM invoices WHERE supplier_name = ? AND invoice_number = ?",
-        (inv.supplier_name, inv.invoice_number),
-    ).fetchone()
-    if row:
-        return ["duplicate"]
-    for paid in ref.paid_invoices:
-        if paid["supplier_name"] == inv.supplier_name and paid["invoice_number"] == inv.invoice_number:
+    """Policy §3: same supplier key, normalized number and FY, already paid or already processed."""
+    key = supplier_key(inv.currency, inv.supplier_gstin, inv.supplier_name)
+    number = normalize_invoice_number(inv.invoice_number)
+    if inv.document_type == "credit_note" or key is None or not number or not inv.invoice_date:
+        return []  # a missing key, number or date already sends the document to review
+
+    # Payment history has no currency column, so read its supplier the way this document's is read.
+    earlier = [(supplier_key(inv.currency, p["supplier_gstin"], p["supplier_name"]), p["invoice_number"],
+                p["invoice_date"]) for p in ref.paid_invoices]
+    earlier += [(supplier_key(r["currency"], r["supplier_gstin"], r["supplier_name"]), r["invoice_number"],
+                 r["invoice_date"]) for r in conn.execute(
+                     "SELECT currency, supplier_gstin, supplier_name, invoice_number, invoice_date FROM invoices "
+                     "WHERE document_type <> 'credit_note' AND invoice_date IS NOT NULL")]
+    for other_key, other_number, other_date in earlier:
+        if other_key != key or normalize_invoice_number(other_number) != number:
+            continue
+        try:
+            same_year = financial_year(date.fromisoformat(other_date.strip())) == financial_year(inv.invoice_date)
+        except ValueError:  # bad reference data: don't guess, send it to a person
+            return ["processing_error"]
+        if same_year:
             return ["duplicate"]
     return []
 
