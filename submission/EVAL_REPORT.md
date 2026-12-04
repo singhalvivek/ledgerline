@@ -17,7 +17,7 @@
 | Set | Documents | Need review | What it is |
 |---|---|---|---|
 | Dev | 24 | 13 | Meridian's labelled set. I wrote my fixes while looking at it. |
-| Held-out | 20 | 15 | Written by a separate AI chat that saw the policy, output contract and reference data, not the code. A second AI review compared every label with the policy and recalculated the GSTINs and totals. Committed (`bdf9c41`) before the run. |
+| Held-out | 20 | 15 | Written by a separate AI chat that saw the policy, output contract and reference data, not the code. That same chat then checked every label with a second script and said itself that the check was not fully independent (`ai-logs/03_test_documents.md`). Committed (`bdf9c41`) before the run. |
 
 `eval/score.py` scores saved predictions and makes no requests. To reproduce the dev table, from `backend/`:
 
@@ -158,13 +158,20 @@ It is clearly better than the starter when both use the same model:
 
 It also missed none of the 15 problem invoices it had never seen. Meridian runs the starter on Claude Opus, which I didn't test, so the gap in production may be different.
 
-Under the written policy, no labelled document was missed. The conditions below are there because 15 new invoices are too few to prove it is safe. Two disputed invoices, disp_05 and disp_06, do go to ready because the policy has no rule for them (see `RULINGS.md`).
+Under the written policy, no labelled document was missed. The first two conditions below fix gaps that Part 1 left open. The other three are there because 15 new invoices are too few to prove it is safe. Two disputed invoices, disp_05 and disp_06, do go to ready because the policy has no rule for them (see `RULINGS.md`).
 
 ### The conditions
 
-1. **Check the first 450 invoices fully by hand,** at the start of the month.
-2. **Keep a person's approval on every invoice during the first month,** including those under ₹10,000. Policy 4.3 already requires it. This is one click on a ready invoice, not a full check: after the 450, only flagged invoices are checked in detail.
-3. **Decide on "no click under ₹10,000" after the first month,** from the result of the 450. It also needs the Finance Controller to change the policy.
+**Before going live:**
+
+1. **Add a login, so one person can't approve as two** (policy 4.2). Today the API takes the approver's name from the request, so anyone who can reach it can give both approvals a high-value or foreign invoice needs.
+2. **Process every existing invoice again, in a fresh database, before anyone approves it.** Invoices the starter already processed keep its routing, and some of them are marked ready although the new checks would send them to review. In the same database, each would be flagged as a duplicate of itself.
+
+**During the first month:**
+
+3. **Check the first 450 invoices fully by hand,** at the start of the month.
+4. **Keep a person's approval on every invoice during the first month,** including those under ₹10,000. Policy 4.3 already requires it. This is one click on a ready invoice, not a full check: after the 450, only flagged invoices are checked in detail.
+5. **Decide on "no click under ₹10,000" after the first month,** from the result of the 450. It also needs the Finance Controller to change the policy.
 
 ### Why 450
 
