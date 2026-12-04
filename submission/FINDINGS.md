@@ -28,4 +28,9 @@ Copy this block for each, numbered F1 to F8, most serious first. For F1 to F3, a
 
 ## Found but not fixed
 
+_Notes for risk 3 (approvals and payments), to fix or move up into the ranking:_
+
+- A document that failed processing has no total, so `routing.required_approvals` gives it 1 approval even if the real invoice is ₹5,00,000 or more, or in a foreign currency.
+- Credit notes have 0 required approvals, but the approve endpoint (`api.py`, `approve_invoice`) doesn't refuse them: one click approves a credit note and creates a payment.
+
 ## Things I'm not sure are problems at all

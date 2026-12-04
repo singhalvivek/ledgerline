@@ -1,0 +1,14 @@
+# 2026-12-04T19:17:39+05:30 commit dfc8b28, 0 uncommitted files in ledgerline, LLM_MODEL=gemini-3.5-flash-lite
+## predict dev 2026-12-04T19:17:39+05:30
+[retry] HTTP 503 on attempt 1 of 4, waiting 2.7 s
+[retry] HTTP 503 on attempt 1 of 4, waiting 2.5 s
+[retry] HTTP 503 on attempt 2 of 4, waiting 4.5 s
+[retry] HTTP 503 on attempt 1 of 4, waiting 2.5 s
+wrote 24 predictions to /mnt/e/Moring_Hiring_Test/submission/evidence/before_risk2/predictions_dev.jsonl (1 with processing_error)
+exit=0
+## predict disputed 2026-12-04T19:22:39+05:30
+[retry] HTTP 503 on attempt 1 of 4, waiting 2.4 s
+[retry] HTTP 503 on attempt 1 of 4, waiting 2.9 s
+wrote 6 predictions to /mnt/e/Moring_Hiring_Test/submission/evidence/before_risk2/predictions_disputed.jsonl (0 with processing_error)
+exit=0
+# end 2026-12-04T19:24:00+05:30
