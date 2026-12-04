@@ -11,9 +11,8 @@ from .llm.pricing import cost_usd
 from .models import Invoice, LineItem
 from .parsing import parse_amount, parse_date
 from .reference import ReferenceData
+from .routing import combine_reasons, model_reasons, required_approvals as approvals_for
 from .validation import run_checks
-
-HIGH_VALUE_THRESHOLD = 500000  # invoices above this need two approvals
 
 
 def normalize(data: dict) -> Invoice:
@@ -59,10 +58,11 @@ def process_document(
     inv = normalize(data)
     warnings = run_checks(conn, ref, inv)
 
-    # v0.3: the model applies the AP policy itself (it has the full policy text in its prompt).
-    needs_review = bool(data.get("requires_review", False))
-    review_reasons = list(data.get("review_reasons") or [])
-    required_approvals = 2 if (inv.total or 0) > HIGH_VALUE_THRESHOLD else 1
+    # The code checks decide routing. The model can add review reasons but never clear one, and a reply
+    # without a clear opinion goes to review as processing_error (see routing.py).
+    review_reasons = combine_reasons(warnings, model_reasons(data))
+    needs_review = bool(review_reasons)
+    required_approvals = approvals_for(inv)
     status = "needs_review" if needs_review else "ready_for_approval"
 
     cur = conn.execute(

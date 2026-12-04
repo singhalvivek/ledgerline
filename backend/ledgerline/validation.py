@@ -1,7 +1,7 @@
 """Deterministic checks.
 
-Since v0.3 these are informational: they are stored as `warnings` and shown to reviewers.
-Routing is decided by the model, which applies the AP policy itself (see pipeline.py).
+Their results decide routing: every reason they return sends the document to review (see routing.py).
+They are also stored as `warnings`, so reviewers can tell the code's findings from the model's.
 """
 from __future__ import annotations
 
