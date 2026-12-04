@@ -1,0 +1,24 @@
+# Recovered from the background task's stdout: tee could not open this file (wrong relative path), so it was saved afterwards. Content below is unedited.
+# 2026-12-04T17:58:23+05:30 starter 6e7e290 + uncommitted fence fix (diff sha1 b49f8838e4bb), LLM_MODEL=gemini-3.5-flash-lite
+## predict dev 2026-12-04T17:58:23+05:30
+[skip] dev_002.txt: Server error '503 Service Unavailable' for url 'https://generativelanguage.googleapis.com/v1beta/openai/chat/completions'
+For more information check: https://developer.mozilla.org/en-US/docs/Web/HTTP/Status/503
+[skip] dev_010.txt: Server error '503 Service Unavailable' for url 'https://generativelanguage.googleapis.com/v1beta/openai/chat/completions'
+For more information check: https://developer.mozilla.org/en-US/docs/Web/HTTP/Status/503
+wrote 22/24 predictions to ../submission/evidence/starter_fence_fix/predictions_dev.jsonl
+exit=0
+## predict disputed 2026-12-04T18:02:04+05:30
+[skip] disp_01.txt: Server error '503 Service Unavailable' for url 'https://generativelanguage.googleapis.com/v1beta/openai/chat/completions'
+For more information check: https://developer.mozilla.org/en-US/docs/Web/HTTP/Status/503
+[skip] disp_06.eml: Server error '503 Service Unavailable' for url 'https://generativelanguage.googleapis.com/v1beta/openai/chat/completions'
+For more information check: https://developer.mozilla.org/en-US/docs/Web/HTTP/Status/503
+wrote 4/6 predictions to ../submission/evidence/starter_fence_fix/predictions_disputed.jsonl
+exit=0
+## make eval 2026-12-04T18:03:13+05:30
+cd backend && .venv/bin/python eval/run_eval.py
+skipping dev_002: Server error '503 Service Unavailable' for url 'https://generativelanguage.googleapis.com/v1beta/openai/chat/completions'
+For more information check: https://developer.mozilla.org/en-US/docs/Web/HTTP/Status/503
+Field accuracy: 273/276 = 98.9%
+exit=0
+# end 2026-12-04T18:07:11+05:30
+
