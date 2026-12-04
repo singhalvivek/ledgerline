@@ -1,0 +1,29 @@
++-----------------------------------------------------------------------+
+|  Godavari Packaging Industries                                        |
+|  Plot 9, IDA Cherlapally, Hyderabad, Telangana 500051                 |
+|  GSTIN 36AAMFG8843C1Z8          accounts@godavaripack.example         |
++-----------------------------------------------------------------------+
+                             CREDIT NOTE
+
+  Credit Note No.   GPI/CN/0017            Date   22-04-2026
+  Against Invoice   GPI/26-27/0064         Dated  06-04-2026
+  Reason            Cartons received wet, returned by your stores
+
+  Issued to         Meridian Precision Components Pvt. Ltd.
+                    Gat No. 112, Chakan Industrial Area Phase II, Pune
+                    GSTIN 27AAECM7310K1ZE
+
+  Description                          Qty       Rate         Amount
+  ---------------------------------------------------------------------
+  5-Ply Corrugated Box 450x300x300     140      46.50       6,510.00
+  Corner Protector 1200 mm              60      18.00       1,080.00
+  ---------------------------------------------------------------------
+                                  Taxable Value             7,590.00
+                                  IGST 5%                     379.50
+                                  Round Off                     0.50
+                                  Total Credit          Rs. 7,970.00
+
+  We have credited your account with the above amount.
+
+                                   for Godavari Packaging Industries
+                                   Accounts Officer

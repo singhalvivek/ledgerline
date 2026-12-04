@@ -1,0 +1,33 @@
+Orion Fasteners
+Plot 88, Sector 24, Industrial Area, Faridabad
+Haryana 121005                              GSTIN 06AAEFO3390B1ZL
+
+INVOICE   OF 26-27 #0212
+DATE      06/05/2026
+ORDER     PO-2026-0104
+
+TO        Meridian Precision Components Pvt. Ltd.
+          Gat No. 112, Chakan Industrial Area Phase II
+          Pune 410501
+          GSTIN 27AAECM7310K1ZE
+
+Item      Allen Cap Screw M8x25 Gr 12.9 (Box/200)
+Quantity  15        Price  Rs. 940.00       Amount  Rs. 14,100.00
+
+Item      Hex Nut M12 Zinc Plated (Box/100)
+Quantity  22        Price  Rs. 365.00       Amount  Rs. 8,030.00
+
+Item      Nylock Nut M10 (Pkt/100)
+Quantity  18        Price  Rs. 290.00       Amount  Rs. 5,220.00
+
+Goods value                 Rs. 27,350.00
+IGST 18%                    Rs. 4,923.00
+Total to pay                Rs. 32,273.00
+
+Pay to    Orbit Bank, NIT Faridabad
+          A/c No. 31840177025581
+          IFSC ORBK0005518
+
+Payment due on receipt.
+
+For Orion Fasteners

@@ -1,0 +1,92 @@
+{
+  "Version": "1.1",
+  "DocDtls": {
+    "Typ": "INV",
+    "No": "BAC/2627/0143",
+    "Dt": "16/04/2026"
+  },
+  "SellerDtls": {
+    "Gstin": "29AAGCB1178L1ZB",
+    "LglNm": "Bharat Abrasives & Chemicals Pvt. Ltd.",
+    "Addr1": "No. 41, 3rd Phase, Peenya Industrial Area",
+    "Loc": "Bengaluru",
+    "Pin": 560058,
+    "Stcd": "29",
+    "Em": "sales@bharatabrasives.example"
+  },
+  "BuyerDtls": {
+    "Gstin": "27AAECM7310K1ZE",
+    "LglNm": "Meridian Precision Components Pvt. Ltd.",
+    "Pos": "27",
+    "Addr1": "Gat No. 112, Chakan Industrial Area Phase II",
+    "Loc": "Pune",
+    "Pin": 410501,
+    "Stcd": "27"
+  },
+  "ItemList": [
+    {
+      "SlNo": "1",
+      "PrdDesc": "Vitrified Grinding Wheel A60 200x25x31.75",
+      "IsServc": "N",
+      "HsnCd": "680422",
+      "Qty": 24,
+      "Unit": "NOS",
+      "UnitPrice": 685.00,
+      "TotAmt": 16440.00,
+      "AssAmt": 16440.00,
+      "GstRt": 18,
+      "IgstAmt": 2959.20,
+      "CgstAmt": 0,
+      "SgstAmt": 0,
+      "TotItemVal": 19399.20
+    },
+    {
+      "SlNo": "2",
+      "PrdDesc": "Silicon Carbide Grit 80 Mesh",
+      "IsServc": "N",
+      "HsnCd": "284920",
+      "Qty": 50,
+      "Unit": "KGS",
+      "UnitPrice": 142.50,
+      "TotAmt": 7125.00,
+      "AssAmt": 7125.00,
+      "GstRt": 18,
+      "IgstAmt": 1282.50,
+      "CgstAmt": 0,
+      "SgstAmt": 0,
+      "TotItemVal": 8407.50
+    },
+    {
+      "SlNo": "3",
+      "PrdDesc": "Neat Cutting Oil Grade 22",
+      "IsServc": "N",
+      "HsnCd": "271019",
+      "Qty": 40,
+      "Unit": "LTR",
+      "UnitPrice": 218.00,
+      "TotAmt": 8720.00,
+      "AssAmt": 8720.00,
+      "GstRt": 18,
+      "IgstAmt": 1569.60,
+      "CgstAmt": 0,
+      "SgstAmt": 0,
+      "TotItemVal": 10289.60
+    }
+  ],
+  "ValDtls": {
+    "AssVal": 32285.00,
+    "CgstVal": 0,
+    "SgstVal": 0,
+    "IgstVal": 5811.30,
+    "RndOffAmt": -0.30,
+    "TotInvVal": 38096.00
+  },
+  "PayDtls": {
+    "Nm": "Bharat Abrasives & Chemicals Pvt. Ltd.",
+    "AccDet": "31840100077120",
+    "Mode": "Credit Transfer",
+    "FinInsBr": "ORBK0001109",
+    "PayTerm": "30 days",
+    "CrDay": 30
+  }
+}

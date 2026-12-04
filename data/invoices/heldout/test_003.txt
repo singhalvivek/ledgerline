@@ -1,0 +1,33 @@
+KONKAN TOOLING PVT. LTD.                                     TAX INVOICE
+Cutting Tools | Tool Holders | Regrinding                    Original for Recipient
+Shed 14, MIDC Bhosari, Pune 411026
+GSTIN: 27AAHCK6152L1Z5     State: Maharashtra (27)
+Mail: ar@konkantooling-pune.example
+
+Billed To                                        Invoice No  : KT/2026/134
+Meridian Precision Components Pvt. Ltd.          Invoice Date: 24/04/2026
+Gat No. 112, Chakan Industrial Area Phase II     Your PO     : PO-2026-0122
+Pune, Maharashtra 410501                         Despatch    : By hand
+GSTIN: 27AAECM7310K1ZE
+
+Sr  Description                      HSN     Qty     Rate        Amount
+---------------------------------------------------------------------------
+1   Carbide End Mill 10 mm 4 Flute   8207    16      1,385.00    22,160.00
+2   HSS Taper Shank Drill 22 mm      8207     9      1,140.00    10,260.00
+3   Boring Bar S20R-SCLCR09          8466     4      2,960.00    11,840.00
+---------------------------------------------------------------------------
+                                         Taxable Value           44,260.00
+                                         CGST @ 9%                3,983.40
+                                         SGST @ 9%                3,983.40
+                                         Round Off                    0.20
+                                         GRAND TOTAL         Rs. 52,227.00
+
+Rupees Fifty Two Thousand Two Hundred Twenty Seven Only
+
+Bank: Orbit Bank, Bhosari     A/c No: 31840166207348     IFSC: ORBK0004417
+
+Goods once sold will not be taken back.
+Subject to Pune jurisdiction.
+                                             For Konkan Tooling Pvt. Ltd.
+
+                                                  Authorised Signatory

@@ -1,0 +1,32 @@
+                     Malwa Steel Traders
+        Iron & Steel Merchants  -  Sheets, Coils, Strips
+      212, Loha Mandi, Dewas Naka, lndore, Madhya Pradesh 452010
+      GSTIN  23AAHFM7702K1Z9      accounts@malwasteel.example
+   .
+   GST INVOICE                                   Serial No.  0007
+                                                 Date   02/04/2026
+   Sold to   Meridian Precision Components Pvt. Ltd.
+             Gat No. 112, Chakan, Pune 410501
+   GSTIN     27AAECM7310K1ZE
+   Order     PO-2026-0079
+   Lorry     MP09 HG 4471
+
+   DESCRIPTION               WT. (MT)     RATE / MT          AMOUNT
+
+   HR Coil 3 mm Slit          1.850       61,200.00     1,13,220.00
+   CR Sheet 1.2 mm            0.760       68,500.00       52,060.00
+                                                      -------------
+                              Total Before Tax          1,65,280.00
+                              IGST  18 %                  29,750.40
+                              R/off                           -0.40
+                                                      -------------
+                              Bill Amount           Rs. 1,95,030.00
+                                                      =============
+   '
+   RTGS  Zephyr Bank  A/c 50200023031177  IFSC ZEPH0002303
+
+   Our risk and responsibility cease when goods leave our godown.
+   Interest at 18% p.a. will be charged if not paid in 30 days.
+
+                                              for Malwa Steel Traders
+                                                      Partner

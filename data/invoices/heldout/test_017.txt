@@ -1,0 +1,33 @@
+            Sitara Industrial Supplies Pvt. Ltd.
+       Fasteners * Hardware * Maintenance Consumables
+   Gala 5, Parvati Industrial Estate, Pune Satara Road, Pune 411009
+            GSTIN: 27AAKCS4821M1ZW
+
+ INVOICE NO            INVOICE DT           PO NO
+ SIS-2627-0018         02.04.2026           PO-2026-0082
+
+ Customer
+ Meridian Precision Components Pvt. Ltd.
+ Chakan Industrial Area Phase II, Pune 410501
+ GSTIN: 27AAECM7310K1ZE
+
+ # 1
+ SS Hex Bolt M10x40 (Box/100)
+ 12 Box       @ 1,450.00            17,400.00
+ # 2
+ SS Flat Washer M10 (Pkt/500)
+ 20 Pkt       @ 580.00              11,600.00
+
+                     Sub Total      29,000.00
+                     C.G.S.T. 9%     2,610.00
+                     S.G.S.T. 9%     2,610.00
+                     ------------------------
+                     TOTAL      Rs. 34,220/-
+                     ------------------------
+
+ NEFT : Zephyr Bank / 50200012345678 / ZEPH0001234
+ Queries : accounts@sitara-industrial.example
+
+ Material received in good order.
+                                    Stores stamp & sign
+            , .

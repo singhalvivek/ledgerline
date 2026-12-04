@@ -1,0 +1,27 @@
+   .
+CLOUDNIMBUS                                                     INVOICE
+
+CloudNimbus, Inc.                          Invoice #    CN 2026 04417
+500 Harbor Street, Suite 210               Issued       04/05/2026
+Seattle, WA 98101                          Terms        Net 30
+United States                              Due          05/05/2026
+
+BILL TO                                    PURCHASE ORDER
+Meridian Precision Components Pvt. Ltd.    PO-2026-0071
+Gat No. 112, Chakan Industrial Area
+Phase II, Pune 410501, India
+
+QTY     DESCRIPTION                               UNIT PRICE      AMOUNT
+-------------------------------------------------------------------------
+6       Compute Instances c4.large (monthly)          148.50      891.00
+14      Block Storage per 100 GB                        8.25      115.50
+1       Business Support Plan                         379.50      379.50
+-------------------------------------------------------------------------
+                                           Subtotal             1,386.00
+                                           AMOUNT DUE       USD 1,386.00
+
+Usage from 03/01/2026 through 03/31/2026.
+Pay online from the Billing page of your console.
+
+Thank you for your business.
+                                                                    ,

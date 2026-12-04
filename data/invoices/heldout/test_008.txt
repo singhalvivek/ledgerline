@@ -1,0 +1,28 @@
+~                                                                        .
+  Precision Gauges & Instruments                    | INVOICE            |
+  Calibration Laboratory and Gauge Makers           | No.   PGI/0388     |
+  17, Electronic Co-op Estate, Satara Road, Pune    | Dated 29.04.2026   |
+  GSTIN 27AABFP2915E1ZK                             | PO    PO-2026-0115 |
+  service@precisiongauges.example
+
+  Consignee & Buyer :  Meridian Precision Components Pvt. Ltd.
+                       Gat No. 112, Chakan lndustrial Area Phase II, Pune
+                       GSTIN 27AAECM7310K1ZE
+
+  Qty | Unit | Particu1ars                                 |    Rate  |     Amount
+ -----+------+---------------------------------------------+----------+-----------
+   14 | Nos  | Calibration of Digital Vernier 0-150 mm     |   450.00 |   6,300.00
+   10 | Nos  | Calibration of Outside Micrometer 0-25 mm   |   380.00 |   3,800.00
+    2 | Nos  | Thread Plug Gauge M16x2 6H GO/NOGO          | 3,275.00 |   6,550.00
+ -----+------+---------------------------------------------+----------+-----------
+                                              Sub-total               16,650.00
+                                              CGST  9 %                1,498.50
+                                              SGST  9 %                1,498.50
+                                              Total  (INR)            19,647.00
+
+  Certificates issued with traceabi1ity to national standards.
+
+  Remit to :  Tal Bank    Current A/c 0219201000571    IFSC TALB0000219
+
+  This is a computer generated invoice and does not need a signature.
+        .                                                      ,

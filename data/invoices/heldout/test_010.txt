@@ -1,0 +1,40 @@
+ ,
+|---------------------------------------------------------------------------|
+|                         UNIQUE STEEL WORKS & CO.                          |
+|          Khasra 118, Bahadurgarh Road, Jhajjar, Haryana 124507            |
+|                       GSTIN/UIN: 06BEDFU5690T1ZZ                          |
+|---------------------------------------------------------------------------|
+| Invoice No.            | Dated               | Buyer's Order No.          |
+| UNI/1042               | 28/04/2026          | PO-2026-0119               |
+|---------------------------------------------------------------------------|
+| Buyer (Bill to)                                                           |
+| Meridian Precision Components Pvt. Ltd.                                   |
+| Gat No. 112, Chakan Industrial Area Phase II, Pune                        |
+| GSTIN/UIN: 27AAECM7310K1ZE          State Name: Maharashtra, Code: 27     |
+|---------------------------------------------------------------------------|
+|Sl| Description of Goods          |HSN/SAC| Qty      |   Rate    |  Amount    |
+|--|-------------------------------|-------|----------|-----------|------------|
+| 1| MS Plate 12 mm IS 2062        | 7208  | 4.250 MT | 58,400.00 | 2,48,200.00|
+| 2| MS Angle 50x50x6              | 7216  | 2.800 MT | 56,250.00 | 1,57,500.00|
+| 3| MS Channel ISMC 100           | 7216  | 3.150 MT | 57,600.00 | 1,81,440.00|
+| 4| Gas Cutting Charges           | 9988  | 64 Cuts  |    125.00 |    8,000.00|
+| 5| Loading and Handling          | 9967  | 1 Job    |  4,500.00 |    4,500.00|
+|--|-------------------------------|-------|----------|-----------|------------|
+|  | Taxable Value                 |       |          |           | 6,04,140.00|
+|  | IGST 18%                      |       |          |           | 1,08,745.20|
+|  | Round Off                     |       |          |           |       -0.20|
+|  | Total                         |       |          |       ₹   | 7,12,885.00|
+|---------------------------------------------------------------------------|
+| Arnount Chargeable (in words)                                  E. & O.E   |
+| Rupees Seven Lakh Twelve Thousand Eight Hundred Eighty Five Only          |
+|---------------------------------------------------------------------------|
+| Company's Bank Details                                                    |
+| A/c Holder: Unique Steel Works & Co.                                      |
+| Bank: Zephyr Bank   A/c No.: 50200080409915   IFS Code: ZEPH0001838       |
+|---------------------------------------------------------------------------|
+| Declaration: We declare that this invoice shows the actual price of the   |
+| goods described and that all particulars are true and correct.            |
+|                                        for Unique Steel Works & Co.       |
+|                                                   Authorised Signatory    |
+|---------------------------------------------------------------------------|
+         This is a Cornputer Generated Invoice                          .

@@ -1,0 +1,42 @@
+From: CloudNimbus Billing <billing@cloudnimbus.example>
+To: Accounts Payable <ap@meridianprecision.example>
+Subject: CloudNimbus invoice CN-2026-04417
+Date: Mon, 06 Apr 2026 09:12:44 -0700
+MIME-Version: 1.0
+Content-Type: text/plain; charset=utf-8
+Content-Transfer-Encoding: 8bit
+
+Hello,
+
+Your monthly invoice is below. No attachment is needed, this message is the invoice.
+
+CloudNimbus Inc.
+500 Harbor Street, Suite 210, Seattle, WA 98101, USA
+
+Invoice number:   CN-2026-04417
+Invoice date:     04/05/2026
+Payment due:      05/05/2026
+Service period:   03/01/2026 to 03/31/2026
+Customer PO:      PO-2026-0071
+
+Bill to:
+Meridian Precision Components Pvt. Ltd.
+Gat No. 112, Chakan Industrial Area Phase II, Pune, Maharashtra 410501, India
+
+Charges (all amounts in USD)
+
+  Compute Instances c4.large (monthly)
+      6 x 148.50                      891.00
+  Block Storage per 100 GB
+      14 x 8.25                       115.50
+  Business Support Plan
+      1 x 379.50                      379.50
+
+  Subtotal                        USD 1,386.00
+  Total due                       USD 1,386.00
+
+You can pay by card from the Billing page of your console. Questions about
+usage? Reply to this message and our billing team will get back to you within
+one business day.
+
+CloudNimbus Billing

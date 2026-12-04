@@ -1,0 +1,37 @@
+SHAKTI CASTINGS PVT. LTD.
+Gat 59, Talegaon-Chakan Road, Talegaon Dabhade, Pune 410507
+
+GSTIN of Supplier    27AAPCS5512H1Z4
+Document             Tax Invoice
+Document No          SC/26-27/0031
+Document Date        13/04/2026
+Order Ref            PO-2026-0097
+
+Receiver   Meridian Precision Components Pvt. Ltd.
+           Gat No. 112, Chakan Industrial Area Phase II, Pune 410501
+           GSTIN 27AAECM7310K1ZE
+
+SUMMARY
+   Taxable value       Rs. 1,24,050.00
+   IGST 18%            Rs. 22,329.00
+   Amount due          Rs. 1,46,379.00
+   (Rupees One Lakh Forty Six Thousand Three Hundred Seventy Nine Only)
+
+DETAILS OF SUPPLY
+   SG Iron Bearing Housing SNL 510
+      HSN 8483   48 nos   x   1,265.00   =   60,720.00
+   CI Pulley Blank 250 mm
+      HSN 7325   30 nos   x   1,890.00   =   56,700.00
+   Fettling and Shot Blasting
+      SAC 9988   78 nos   x   85.00   =   6,630.00
+
+PAYMENT
+   Tal Bank, Talegaon
+   Account   1408201009983
+   IFSC      TALB0001408
+   Terms     30 days
+
+Heat numbers and material certificates are packed in box 1.
+
+Shakti Castings Pvt. Ltd.
+accounts@shakticastings.example

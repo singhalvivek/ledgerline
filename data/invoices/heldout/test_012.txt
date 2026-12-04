@@ -1,0 +1,32 @@
+                              ORION FASTENERS
+        Plot 88, Sector 24, Industrial Area, Faridabad, Haryana 121005
+        GSTIN : 06AAEFO3390B1ZL     E-mail : accounts@orionfasteners.example
+===============================================================================
+                                TAX INVOICE
+===============================================================================
+Invoice No. : OF/26-27/0212                       Invoice Date : 21-04-2026
+P.O. No.    : PO-2026-0104                        Transport    : Surface cargo
+-------------------------------------------------------------------------------
+Bill To / Ship To :
+Meridian Precision Components Pvt. Ltd.
+Gat No. 112, Chakan Industrial Area Phase II, Pune, Maharashtra 410501
+GSTIN : 27AAECM7310K1ZE
+-------------------------------------------------------------------------------
+S.No  Item                                     HSN   Qty     Rate      Amount
+-------------------------------------------------------------------------------
+ 1    Allen Cap Screw M8x25 Gr 12.9 (Box/200)  7318   15    940.00   14,100.00
+ 2    Hex Nut M12 Zinc Plated (Box/100)        7318   22    365.00    8,030.00
+ 3    Nylock Nut M10 (Pkt/100)                 7318   18    290.00    5,220.00
+-------------------------------------------------------------------------------
+                                                   Sub Total         27,350.00
+                                                   IGST @ 18%         4,923.00
+                                                   Invoice Total Rs. 32,273.00
+-------------------------------------------------------------------------------
+Amount in words : Rupees Thirty Two Thousand Two Hundred Seventy Three Only
+
+Bank Details : Zephyr Bank, A/c No. 50200044102233, IFSC ZEPH0004410
+
+Terms : 1. Payment within 45 days.  2. Shortage to be informed within 3 days.
+
+                                                  For Orion Fasteners
+                                                  Authorised Signatory

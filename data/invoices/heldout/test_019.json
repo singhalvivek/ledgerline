@@ -1,0 +1,74 @@
+{
+  "Version": "1.1",
+  "DocDtls": {
+    "Typ": "CRN",
+    "No": "UPC/2627/019",
+    "Dt": "30/04/2026"
+  },
+  "SellerDtls": {
+    "Gstin": "09WFBCU9196D1Z2",
+    "LglNm": "United Pneumatics Pvt. Ltd.",
+    "Addr1": "C-118, Sector 63",
+    "Loc": "Noida",
+    "Pin": 201301,
+    "Stcd": "09"
+  },
+  "BuyerDtls": {
+    "Gstin": "27AAECM7310K1ZE",
+    "LglNm": "Meridian Precision Components Pvt. Ltd.",
+    "Pos": "27",
+    "Addr1": "Gat No. 112, Chakan Industrial Area Phase II",
+    "Loc": "Pune",
+    "Pin": 410501,
+    "Stcd": "27"
+  },
+  "ItemList": [
+    {
+      "SlNo": "1",
+      "PrdDesc": "FRL Unit G1/2 with Gauge",
+      "IsServc": "N",
+      "HsnCd": "842139",
+      "Qty": 6,
+      "Unit": "NOS",
+      "UnitPrice": 2340.00,
+      "TotAmt": 14040.00,
+      "AssAmt": 14040.00,
+      "GstRt": 18,
+      "IgstAmt": 2527.20,
+      "CgstAmt": 0,
+      "SgstAmt": 0,
+      "TotItemVal": 16567.20
+    },
+    {
+      "SlNo": "2",
+      "PrdDesc": "Solenoid Valve 5/2 Way 24V DC",
+      "IsServc": "N",
+      "HsnCd": "848120",
+      "Qty": 4,
+      "Unit": "NOS",
+      "UnitPrice": 1875.00,
+      "TotAmt": 7500.00,
+      "AssAmt": 7500.00,
+      "GstRt": 18,
+      "IgstAmt": 1350.00,
+      "CgstAmt": 0,
+      "SgstAmt": 0,
+      "TotItemVal": 8850.00
+    }
+  ],
+  "ValDtls": {
+    "AssVal": 21540.00,
+    "CgstVal": 0,
+    "SgstVal": 0,
+    "IgstVal": 3877.20,
+    "RndOffAmt": -0.20,
+    "TotInvVal": 25417.00
+  },
+  "PayDtls": {
+    "Nm": "United Pneumatics Pvt. Ltd.",
+    "AccDet": "07411079623033",
+    "Mode": "Credit Transfer",
+    "FinInsBr": "TALB0001492",
+    "PayTerm": "Adjust in next bill"
+  }
+}
