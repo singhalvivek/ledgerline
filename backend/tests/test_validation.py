@@ -230,3 +230,39 @@ def test_second_copy_in_the_same_batch_is_a_duplicate_but_not_of_a_credit_note(c
     assert process("a", document_type="credit_note") == ["credit_note"]
     assert process("b") == []
     assert process("c", invoice_number="SIS 26-27 0042", supplier_name="Sitara") == ["duplicate"]
+
+
+# --- Bank details (policy §3: account digits-only, IFSC case-insensitive) ---
+# Sitara on file: 50200012345678 / ZEPH0001234
+
+@pytest.mark.parametrize("account, ifsc", [
+    ("50200012349999", "ZEPH0001234"),   # dev_024: new account, same branch
+    ("50200012349999", None),
+    ("50200012345678", "ORBK0002211"),
+    (None, "ORBK0002211"),
+    ("**********9999", "ZEPH0001234"),   # masked, and the visible digits differ
+    ("5020******", "ZEPH0001234"),       # masked so that nothing can be confirmed
+])
+def test_changed_bank_details_are_flagged(conn, ref, account, ifsc):
+    assert run_checks(conn, ref, make_invoice(bank_account=account, ifsc=ifsc)) == ["bank_details_changed"]
+
+
+@pytest.mark.parametrize("account, ifsc", [
+    ("5020 0012 3456 78", "zeph0001234"),
+    ("5020-0012-345678", None),
+    ("*********45678", "ZEPH0001234"),   # dev_013: the model masked the account it was asked to copy
+    (None, None),
+])
+def test_same_bank_details_are_not_flagged(conn, ref, account, ifsc):
+    assert run_checks(conn, ref, make_invoice(bank_account=account, ifsc=ifsc)) == []
+
+
+def test_bank_details_are_not_compared_for_an_unknown_vendor(conn, ref):
+    invoice = make_invoice(supplier_gstin="27AAPFU0939F1ZV", bank_account="123456789", ifsc="ORBK0002211")
+    assert run_checks(conn, ref, invoice) == ["vendor_unknown"]
+
+
+def test_bank_details_shown_when_none_are_on_file_are_flagged(conn, ref):
+    invoice = make_invoice(currency="USD", supplier_gstin=None, supplier_name="CloudNimbus Inc.", cgst=0.0, sgst=0.0,
+                           total=100.0, bank_account="123456789")
+    assert run_checks(conn, ref, invoice) == ["foreign_currency", "bank_details_changed"]

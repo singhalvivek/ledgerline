@@ -149,10 +149,22 @@ def check_duplicate(conn: sqlite3.Connection, ref: ReferenceData, inv: Invoice) 
     return []
 
 
+def _same_account(shown: str, on_file: str) -> bool:
+    digits, file_digits = re.sub(r"[^0-9]", "", shown), re.sub(r"[^0-9]", "", on_file)
+    if re.search(r"[*xX•]", shown):  # masked: compare the visible last digits, if there are at least four
+        tail = re.search(r"[0-9]{4,}$", shown.strip())
+        return tail is not None and file_digits.endswith(tail.group())
+    return digits == file_digits
+
+
 def check_bank_details(inv: Invoice, vendor: dict | None) -> list[str]:
-    if vendor and inv.ifsc and vendor.get("ifsc") and inv.ifsc != vendor["ifsc"]:
-        return ["bank_details_changed"]
-    return []
+    """Policy §3. Details shown when the vendor has none on file count as different: nobody has verified them."""
+    if not vendor:
+        return []
+    account, ifsc = str(inv.bank_account or ""), "".join(str(inv.ifsc or "").split()).upper()
+    account_changed = any(ch.isdigit() for ch in account) and not _same_account(account, vendor["bank_account"] or "")
+    ifsc_changed = bool(ifsc) and ifsc != (vendor["ifsc"] or "").strip().upper()
+    return ["bank_details_changed"] if account_changed or ifsc_changed else []
 
 
 def run_checks(conn: sqlite3.Connection, ref: ReferenceData, inv: Invoice) -> list[str]:
