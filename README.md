@@ -187,4 +187,6 @@ Two things are new in the batch command:
 
 **Bank accounts** are replaced with placeholders before a document is sent to the provider, and put back afterwards. If one might still be in the prompt, nothing is sent and the document goes to review.
 
+**Two rulings are behind flags**, off by default (see `submission/RULINGS.md`): `LEDGERLINE_FLAG_LINE_ARITHMETIC=1` and `LEDGERLINE_FLAG_DATED_AFTER_EMAIL=1`. Each adds its own review reason, and every prediction carries one extra field, `review_details`, which maps a reason code to a plain-language explanation for the reviewer (`{}` when there is none).
+
 **Costs** come from the price list in `backend/ledgerline/llm/pricing.py`. For a model that isn't listed, add it there or set `LLM_USD_PER_MTOK=input,output`; otherwise `cost_inr` is null.

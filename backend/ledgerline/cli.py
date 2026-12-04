@@ -44,6 +44,7 @@ def to_contract(invoice: dict) -> dict:
     out["line_items"] = [_line_item(item) for item in invoice["line_items"]]
     out["needs_review"] = invoice["needs_review"]
     out["review_reasons"] = invoice["review_reasons"]
+    out["review_details"] = invoice["review_details"]  # extra field: flagged rules' explanations (flags.py)
     out["required_approvals"] = invoice["required_approvals"]
     out["usage"] = invoice["usage"]
     return out

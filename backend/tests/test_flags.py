@@ -16,6 +16,7 @@ from pathlib import Path
 import pytest
 
 from ledgerline import db
+from ledgerline.cli import to_contract
 from ledgerline.llm.fake import CANNED_EXTRACTION, FakeClient
 from ledgerline.pipeline import process_bytes, process_document
 
@@ -221,3 +222,13 @@ def test_a_database_from_before_the_flags_still_opens_and_saves(tmp_path, ref, l
         assert "line_amount_mismatch" in invoice["review_details"]
     finally:
         conn.close()
+
+
+def test_the_predictions_line_carries_the_explanation(conn, ref, line_flag):
+    line = json.loads(json.dumps(to_contract(disputed(conn, ref, "disp_05", ".txt")), ensure_ascii=False))
+    assert line["review_reasons"] == ["line_amount_mismatch"]
+    assert "₹649.00" in line["review_details"]["line_amount_mismatch"]
+
+
+def test_the_predictions_line_has_empty_details_when_nothing_is_explained(conn, ref):
+    assert to_contract(disputed(conn, ref, "disp_05", ".txt"))["review_details"] == {}
