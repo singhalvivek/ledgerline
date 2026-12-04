@@ -1,0 +1,31 @@
+```json
+{
+  "document_type": "invoice",
+  "supplier_name": "Vardhan Logistics",
+  "supplier_gstin": "27AAJFV6651D1ZZ",
+  "invoice_number": "VL/0952",
+  "invoice_date": "2026-04-24",
+  "currency": "INR",
+  "subtotal": "72000.00",
+  "cgst": "6480.00",
+  "sgst": "6480.00",
+  "igst": "0.00",
+  "round_off": "0.00",
+  "total": "84960.00",
+  "bank_account": "0732201004411",
+  "ifsc": "TALB0000732",
+  "po_number": null,
+  "notes": null,
+  "line_items": [
+    {
+      "description": "Freight charges Chakan-Bhosari (per trip)",
+      "quantity": "9",
+      "unit_price": "8000.00",
+      "amount": "72000.00"
+    }
+  ],
+  "needs_review": false,
+  "review_reasons": [],
+  "required_approvals": 1
+}
+```

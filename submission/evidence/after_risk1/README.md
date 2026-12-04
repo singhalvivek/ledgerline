@@ -37,6 +37,11 @@ The code checks alone flagged 9 of the 13. The other four depended on the model'
 ## processing_error
 
 Dev: 004, 008, 010, 012, 014, 015, 017, 018, 019, 023. Disputed: disp_02, disp_04.
-It is the only reason on two of them, dev_015 and dev_023. The cause is not known: raw replies aren't
-stored, so this run can't show whether `requires_review` was missing or the reply failed another rule
-in `routing.model_reasons`.
+It is the only reason on two of them, dev_015 and dev_023. This run didn't store raw replies, so its
+own output can't show the cause.
+
+`capture_both_replies.py` then captured both replies for dev_023 at the same commit (2 more requests):
+`dev_023_raw_reply_1.txt` and `dev_023_raw_reply_2.txt`. Both answer `"needs_review": false` and have no
+`requires_review` key, which `routing.model_reasons` treats as unreliable. The prompt's instructions ask
+for `requires_review`, but its examples are the raw labels, which use `needs_review`. The other
+documents probably failed the same way; only dev_023 was captured.

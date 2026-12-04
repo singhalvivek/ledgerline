@@ -27,7 +27,13 @@ def _few_shot_examples(limit: int = 3) -> str:
         for line in list(f)[:limit]:
             row = json.loads(line)
             doc = (data_dir / "invoices" / "dev" / row["filename"]).read_text(encoding="utf-8")
-            blocks.append(f"DOCUMENT:\n{doc}\nOUTPUT:\n{json.dumps(row['expected'])}")
+            # Labels say needs_review; the prompt asks for requires_review. Show the model only the keys it
+            # is asked for (required_approvals is decided in routing.py).
+            expected = row["expected"]
+            output = {key: expected[key] for key in FIELDS if key in expected}
+            output["requires_review"] = expected["needs_review"]
+            output["review_reasons"] = expected["review_reasons"]
+            blocks.append(f"DOCUMENT:\n{doc}\nOUTPUT:\n{json.dumps(output)}")
     return "\n\n".join(blocks)
 
 
