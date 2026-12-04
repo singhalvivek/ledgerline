@@ -7,6 +7,8 @@ import pytest
 from ledgerline.llm.fake import CANNED_EXTRACTION, FakeClient
 from ledgerline.pipeline import process_document
 
+from .helpers import document_for
+
 FIXTURES = Path(__file__).parent / "fixtures"
 
 
@@ -15,7 +17,7 @@ def run(conn, ref, monkeypatch, reply):
     text = reply if isinstance(reply, str) else json.dumps(reply)
     client = FakeClient([text, text])
     monkeypatch.setattr("ledgerline.extraction.get_client", lambda: client)
-    return process_document(conn, ref, "DOCUMENT TEXT", "doc_test")
+    return process_document(conn, ref, document_for(text), "doc_test")
 
 
 def canned(**overrides):

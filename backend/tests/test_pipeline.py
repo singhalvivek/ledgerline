@@ -4,9 +4,11 @@ from ledgerline.cli import to_contract
 from ledgerline.llm.fake import CANNED_EXTRACTION, FakeClient
 from ledgerline.pipeline import process_document
 
+from .helpers import document_for
+
 
 def test_process_document_persists_invoice(conn, ref, fake_llm):
-    invoice = process_document(conn, ref, "INVOICE TEXT", "doc_001", filename="doc_001.txt")
+    invoice = process_document(conn, ref, document_for(), "doc_001", filename="doc_001.txt")
     assert invoice["supplier_name"] == "Sitara Industrial Supplies Pvt. Ltd."
     assert invoice["total"] == 23458.0
     assert invoice["invoice_date"] == "2026-04-25"
@@ -20,14 +22,14 @@ def test_document_text_reaches_the_model(conn, ref, fake_llm):
 
 
 def test_line_items_are_stored(conn, ref, fake_llm):
-    invoice = process_document(conn, ref, "INVOICE TEXT", "doc_003")
+    invoice = process_document(conn, ref, document_for(), "doc_003")
     assert [item["amount"] for item in invoice["line_items"]] == [17400.0, 2480.0]
 
 
 def _invoice_date(conn, ref, monkeypatch, **overrides):
     reply = json.dumps({**CANNED_EXTRACTION, "invoice_date": "04/03/2026", **overrides})
     monkeypatch.setattr("ledgerline.extraction.get_client", lambda: FakeClient([reply, reply]))
-    return process_document(conn, ref, "text", "doc")["invoice_date"]
+    return process_document(conn, ref, document_for(reply), "doc")["invoice_date"]
 
 
 def test_printed_date_is_day_first_for_indian_vendors_and_month_first_for_us_ones(conn, ref, monkeypatch):
@@ -38,7 +40,7 @@ def test_printed_date_is_day_first_for_indian_vendors_and_month_first_for_us_one
 
 
 def test_amounts_stay_exact_decimals_from_reply_to_database(conn, ref, fake_llm):
-    invoice = process_document(conn, ref, "INVOICE TEXT", "doc")
+    invoice = process_document(conn, ref, document_for(), "doc")
     assert str(invoice["cgst"]) == "1789.20"
     assert str(invoice["total"]) == "23458.00"
     assert str(invoice["line_items"][0]["amount"]) == "17400.00"
@@ -47,7 +49,7 @@ def test_amounts_stay_exact_decimals_from_reply_to_database(conn, ref, fake_llm)
 
 
 def test_line_items_in_the_contract_are_strings(conn, ref, fake_llm):
-    line = to_contract(process_document(conn, ref, "INVOICE TEXT", "doc"))["line_items"][0]
+    line = to_contract(process_document(conn, ref, document_for(), "doc"))["line_items"][0]
     assert line == {"description": "SS Hex Bolt M10x40 (Box/100)", "quantity": "12", "unit_price": "1450.00",
                     "amount": "17400.00"}
 
@@ -57,5 +59,5 @@ def test_total_printed_in_lakh_reaches_the_approval_threshold(conn, ref, monkeyp
     reply = json.dumps({**CANNED_EXTRACTION, "line_items": [item], "subtotal": "5 lakh", "cgst": "0.00",
                         "sgst": "0.00", "round_off": "0.00", "total": "Rs. 5 lakh"})
     monkeypatch.setattr("ledgerline.extraction.get_client", lambda: FakeClient([reply, reply]))
-    invoice = process_document(conn, ref, "text", "doc")
+    invoice = process_document(conn, ref, document_for(reply), "doc")
     assert (invoice["review_reasons"], invoice["required_approvals"]) == ([], 2)

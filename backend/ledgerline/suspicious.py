@@ -86,11 +86,16 @@ def _readable(text: str) -> str:
     return " ".join(text.split())
 
 
-def check_suspicious_content(raw_text: str) -> list[str]:
+def readable_texts(raw_text: str) -> list[str]:
+    """The document, and for JSON also each string in it, without simple disguises."""
     texts = [raw_text]
     try:
         texts += _json_strings(json.loads(raw_text))  # e-invoice JSON can hide characters as <
     except ValueError:
         pass
-    readable = [_readable(text) for text in texts]
-    return ["suspicious_content"] if any(p.search(t) for p in PATTERNS for t in readable) else []
+    return [_readable(text) for text in texts]
+
+
+def check_suspicious_content(raw_text: str) -> list[str]:
+    found = any(p.search(text) for p in PATTERNS for text in readable_texts(raw_text))
+    return ["suspicious_content"] if found else []

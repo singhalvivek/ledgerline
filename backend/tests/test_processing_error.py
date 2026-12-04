@@ -7,6 +7,8 @@ from ledgerline import cli
 from ledgerline.llm.fake import CANNED_EXTRACTION, FakeClient
 from ledgerline.pipeline import process_document
 
+from .helpers import document_for
+
 GOOD = json.dumps(CANNED_EXTRACTION)
 
 
@@ -36,7 +38,7 @@ def assert_processing_error(row):
 
 def test_unparseable_reply_keeps_its_line_and_the_batch_continues(tmp_path, monkeypatch):
     use(monkeypatch, FakeClient(["Sorry, I can't help.", GOOD, GOOD]))
-    rows = predict(tmp_path, {"a.txt": b"one", "b.txt": b"two"})
+    rows = predict(tmp_path, {"a.txt": b"one", "b.txt": document_for(GOOD).encode()})
     assert [row["document_id"] for row in rows] == ["a", "b"]
     assert_processing_error(rows[0])
     assert rows[1]["needs_review"] is False

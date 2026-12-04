@@ -6,6 +6,8 @@ from fastapi.testclient import TestClient
 from ledgerline.api import app
 from ledgerline.llm.fake import FakeClient
 
+from .helpers import document_for
+
 
 @pytest.fixture
 def client(tmp_path, monkeypatch, fake_llm):
@@ -14,7 +16,7 @@ def client(tmp_path, monkeypatch, fake_llm):
 
 
 def test_upload_list_get_approve(client):
-    uploaded = client.post("/api/invoices", files={"file": ("dev_001.txt", b"some invoice text", "text/plain")})
+    uploaded = client.post("/api/invoices", files={"file": ("dev_001.txt", document_for().encode(), "text/plain")})
     assert uploaded.status_code == 200
     invoice_id = uploaded.json()["id"]
 

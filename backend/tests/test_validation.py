@@ -9,6 +9,8 @@ from ledgerline.models import Invoice, LineItem
 from ledgerline.pipeline import process_document
 from ledgerline.validation import check_duplicate, check_tax_type, check_totals, is_valid_gstin, run_checks
 
+from .helpers import document_for
+
 SITARA_GSTIN = "27AAKCS4821M1ZW"
 NARMADA_GSTIN = "24AAOFN2207Q1ZX"
 
@@ -233,7 +235,7 @@ def test_second_copy_in_the_same_batch_is_a_duplicate_but_not_of_a_credit_note(c
     def process(document_id, **overrides):
         reply = json.dumps({**CANNED_EXTRACTION, **overrides})
         monkeypatch.setattr("ledgerline.extraction.get_client", lambda: FakeClient([reply, reply]))
-        return process_document(conn, ref, "text", document_id)["review_reasons"]
+        return process_document(conn, ref, document_for(reply), document_id)["review_reasons"]
 
     assert process("a", document_type="credit_note") == ["credit_note"]
     assert process("b") == []
@@ -293,7 +295,7 @@ def test_another_organisations_invoice_is_not_a_duplicate(conn, ref, monkeypatch
     monkeypatch.setattr("ledgerline.extraction.get_client", lambda: FakeClient())
 
     def process(document_id, org_id):
-        return process_document(conn, ref, "text", document_id, org_id=org_id)["review_reasons"]
+        return process_document(conn, ref, document_for(), document_id, org_id=org_id)["review_reasons"]
 
     assert process("a", "other-org") == []
     assert process("b", "meridian") == []

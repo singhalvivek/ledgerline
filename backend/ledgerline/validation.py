@@ -5,14 +5,18 @@ They are also stored as `warnings`, so reviewers can tell the code's findings fr
 """
 from __future__ import annotations
 
+import logging
 import re
 import sqlite3
 from datetime import date
 from decimal import Decimal
 
+from .grounding import fields_not_in_document
 from .models import Invoice
 from .reference import ReferenceData
 from .suspicious import check_suspicious_content
+
+logger = logging.getLogger(__name__)
 
 GSTIN_PATTERN = re.compile(r"\d{2}[A-Z]{5}\d{4}[A-Z][1-9A-Z]Z[0-9A-Z]")
 GSTIN_ALPHABET = "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ"
@@ -65,6 +69,14 @@ def check_required_fields(inv: Invoice) -> list[str]:
     complete = (inv.document_type in ("invoice", "credit_note") and inv.invoice_number and inv.invoice_date
                 and inv.total is not None)
     return [] if complete else ["processing_error"]
+
+
+def check_in_document(inv: Invoice, raw_text: str) -> list[str]:
+    """A value the document doesn't contain was not read from it, so no check on it can be trusted."""
+    missing = fields_not_in_document(inv, raw_text)
+    if missing:
+        logger.warning("[not in document] %s: %s", inv.invoice_number, ", ".join(missing))
+    return ["processing_error"] if missing else []
 
 
 def check_vendor(vendor: dict | None) -> list[str]:
@@ -172,10 +184,15 @@ def check_bank_details(inv: Invoice, vendor: dict | None) -> list[str]:
 
 
 def run_checks(
-    conn: sqlite3.Connection, ref: ReferenceData, inv: Invoice, org_id: str = "meridian", raw_text: str = ""
+    conn: sqlite3.Connection,
+    ref: ReferenceData,
+    inv: Invoice,
+    org_id: str = "meridian",
+    raw_text: str | None = None,
 ) -> list[str]:
+    """Every policy rule that applies. `raw_text` is the original document; None skips the checks that read it."""
     vendor = find_vendor(ref, inv)
-    return (
+    reasons = (
         check_required_fields(inv)
         + check_credit_note(inv)
         + check_foreign_currency(inv)
@@ -186,5 +203,6 @@ def run_checks(
         + check_totals(inv)
         + check_duplicate(conn, ref, inv, org_id)
         + check_bank_details(inv, vendor)
-        + check_suspicious_content(raw_text)
+        + (check_suspicious_content(raw_text) + check_in_document(inv, raw_text) if raw_text is not None else [])
     )
+    return list(dict.fromkeys(reasons))
