@@ -90,6 +90,9 @@ def process_document(
     try:
         data, responses = extract(raw_text, ref, client)
         inv = normalize(data, ref, raw_text)
+        # Check and save as one step, so of two copies arriving together the second sees the first. The lock is
+        # taken after the model has replied, so nobody waits on the provider.
+        conn.execute("BEGIN IMMEDIATE")
         warnings = run_checks(conn, ref, inv, org_id, raw_text)
         # The code checks decide routing. The model can only add suspicious_content, never clear a reason, and
         # a reply without a clear opinion goes to review as processing_error (see routing.py).

@@ -252,6 +252,7 @@ def test_a_long_invoice_number_survives(conn, ref):
         assert invoice["invoice_number"] == "202604000123"
         conn.execute("DELETE FROM llm_calls")
         conn.execute("DELETE FROM invoices")
+        conn.commit()
 
 
 def test_a_placeholder_written_by_the_vendor_is_not_swapped_for_a_real_account(conn, ref):

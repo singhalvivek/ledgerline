@@ -1,8 +1,12 @@
 import json
+import threading
+import time
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 import pytest
 
+from ledgerline import db, pipeline
 from ledgerline.cli import to_contract
 from ledgerline.llm.fake import CANNED_EXTRACTION, FakeClient
 from ledgerline.pipeline import normalize, process_document
@@ -85,3 +89,42 @@ DEV = Path(__file__).resolve().parents[2] / "data" / "invoices" / "dev"
 ])
 def test_supplier_name_in_capitals_uses_the_normal_spelling_if_printed(returned, text, expected):
     assert normalize({"supplier_name": returned}, raw_text=text).supplier_name == expected
+
+
+def test_two_copies_processed_at_the_same_moment_are_not_both_ready(tmp_path, ref, monkeypatch):
+    text = (DEV / "dev_001.txt").read_text(encoding="utf-8")
+    both_replied = threading.Barrier(2, timeout=10)
+    real_checks = pipeline.run_checks
+
+    class Client(FakeClient):
+        def complete(self, *args, **kwargs):
+            both_replied.wait()
+            return super().complete(*args, **kwargs)
+
+    def slow_checks(*args, **kwargs):
+        reasons = real_checks(*args, **kwargs)
+        time.sleep(0.3)  # time for the other copy to be checked before this one is saved
+        return reasons
+
+    def process(document_id):
+        connection = db.connect(str(tmp_path / "shared.db"))  # each process has its own
+        try:
+            return process_document(connection, ref, text, document_id, client=Client())["review_reasons"]
+        finally:
+            connection.close()
+
+    db.connect(str(tmp_path / "shared.db")).close()
+    monkeypatch.setattr(pipeline, "run_checks", slow_checks)
+    with ThreadPoolExecutor(2) as pool:
+        results = list(pool.map(process, ["a", "b"]))
+    assert sorted(results) == [[], ["duplicate"]]
+
+
+def test_a_failed_check_does_not_leave_the_database_locked(tmp_path, conn, ref, monkeypatch):
+    def broken(*args, **kwargs):
+        raise RuntimeError("bug in a check")
+
+    monkeypatch.setattr(pipeline, "run_checks", broken)
+    invoice = process_document(conn, ref, document_for(), "a", client=FakeClient())
+    assert invoice["review_reasons"] == ["processing_error"]
+    assert not conn.in_transaction

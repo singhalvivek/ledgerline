@@ -33,7 +33,6 @@ _Where Part 1 stops, most serious first within each group. Where a line gives a 
 **Payments and approvals**
 
 - **No login.** `user_id` and the organisation come from the request, so "two different people" holds only if callers are honest. Anyone who can reach the API can approve.
-- **Two copies of one invoice uploaded at the same moment are both marked ready.** Each is checked before the other is saved. Checked with two simultaneous copies of dev_001: neither was flagged `duplicate`, so both could be paid. One API process handles uploads one at a time, so it takes two processes, or a batch running beside the API.
 - **Documents the starter already processed keep their old routing.** A database from before these fixes still holds invoices marked ready that the new checks would send to review. They need to be processed again before anyone approves them, in a fresh database: in the same one, each would be flagged as a duplicate of itself.
 - **Double payments already in an existing database** are reported in the log at start-up, not cleaned up.
 - **A reviewer can't correct an extracted value.** A document with no total can only be rejected and uploaded again.
