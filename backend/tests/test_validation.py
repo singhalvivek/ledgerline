@@ -150,3 +150,22 @@ def test_domestic_document_without_gstin_is_an_unknown_vendor(conn, ref):
 def test_foreign_vendor_is_found_by_name_ignoring_case_and_punctuation(conn, ref):
     invoice = make_invoice(currency="USD", supplier_gstin=None, supplier_name="CLOUD NIMBUS, INC")
     assert "vendor_unknown" not in run_checks(conn, ref, invoice)
+
+
+# --- GSTIN checksum (policy Appendix A) ---
+
+def test_policy_worked_example_is_valid():
+    assert is_valid_gstin("27AAPFU0939F1ZV")
+
+
+@pytest.mark.parametrize("gstin", [
+    "27AAPFU0939F1ZW",    # wrong check character
+    "06AAEFO3690B1ZL",    # dev_010: one digit away from Orion Fasteners' real 06AAEFO3390B1ZL
+    "27AAPFU0939F1ZV9",   # an extra character
+])
+def test_gstin_with_a_wrong_check_character_or_length_is_invalid(gstin):
+    assert not is_valid_gstin(gstin)
+
+
+def test_every_gstin_in_the_vendor_master_is_valid(ref):
+    assert [v["gstin"] for v in ref.vendors if v["gstin"] and not is_valid_gstin(v["gstin"])] == []

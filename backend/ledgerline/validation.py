@@ -26,10 +26,9 @@ def gstin_checksum(first14: str) -> str:
 
 
 def is_valid_gstin(gstin: str | None) -> bool:
-    """Validate a GSTIN's format and check digit."""
-    if not gstin:
-        return False
-    return GSTIN_PATTERN.match(gstin.strip().upper()) is not None
+    """Validate a GSTIN's format and check character (policy Appendix A)."""
+    value = normalize_gstin(gstin)
+    return GSTIN_PATTERN.fullmatch(value) is not None and gstin_checksum(value[:14]) == value[14]
 
 
 def is_domestic(currency: str | None) -> bool:
@@ -83,7 +82,7 @@ def check_vendor_new(inv: Invoice, vendor: dict | None) -> list[str]:
 
 
 def check_gstin(inv: Invoice) -> list[str]:
-    if inv.currency == "INR" and not is_valid_gstin(inv.supplier_gstin):
+    if is_domestic(inv.currency) and not is_valid_gstin(inv.supplier_gstin):
         return ["gstin_invalid"]
     return []
 
