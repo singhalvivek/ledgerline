@@ -3,7 +3,7 @@ from __future__ import annotations
 
 import json
 
-from .config import get_settings
+from . import masking
 from .llm import LLMClient, LLMResponse, get_client
 from .llm.recording import ReplayMiss
 from .reference import ReferenceData
@@ -20,38 +20,57 @@ SYSTEM_PROMPT = (
 )
 
 
-def _few_shot_examples(limit: int = 3) -> str:
-    """A few labelled examples so the model learns our exact output format."""
-    data_dir = get_settings().data_dir
-    blocks = []
-    with open(data_dir / "ground_truth" / "dev.jsonl", encoding="utf-8") as f:
-        for line in list(f)[:limit]:
-            row = json.loads(line)
-            doc = (data_dir / "invoices" / "dev" / row["filename"]).read_text(encoding="utf-8")
-            # Labels say needs_review; the prompt asks for requires_review. Show the model only the keys it
-            # is asked for (required_approvals is decided in routing.py).
-            expected = row["expected"]
-            output = {key: expected[key] for key in FIELDS if key in expected}
-            output["requires_review"] = expected["needs_review"]
-            output["review_reasons"] = expected["review_reasons"]
-            blocks.append(f"DOCUMENT:\n{doc}\nOUTPUT:\n{json.dumps(output)}")
-    return "\n\n".join(blocks)
+# Invented, not one of Meridian's documents: real ones would send other vendors' data with every call, and would
+# make any score on those same documents meaningless.
+EXAMPLE_DOCUMENT = """\
+TAX INVOICE
+Example Traders Pvt. Ltd., Nashik, Maharashtra      GSTIN: 27ABCDE1234F1Z0
+Bill No: ET/26-27/015        Date: 09/05/2026       Your PO: PO-2026-9001
+Bill To: Meridian Precision Components Pvt. Ltd.
+
+Sl  Description            HSN    Qty    Rate       Amount
+1   Hex Nut M8 (Box/100)   7318   10     210.00     2,100.00
+2   Cotton Waste (kg)      5202   25     85.50      2,137.50
+
+Taxable Value   4,237.50
+CGST 9%           381.38
+SGST 9%           381.38
+Round Off          -0.26
+Total           5,000.00
+
+Bank: Example Bank, A/c No. [ACCOUNT_1], IFSC EXMP0000001
+Material received in good condition is not returnable."""
+
+EXAMPLE_OUTPUT = {
+    "document_type": "invoice", "supplier_name": "Example Traders Pvt. Ltd.", "supplier_gstin": "27ABCDE1234F1Z0",
+    "invoice_number": "ET/26-27/015", "invoice_date": "09/05/2026", "currency": "INR", "subtotal": "4,237.50",
+    "cgst": "381.38", "sgst": "381.38", "igst": "0.00", "round_off": "-0.26", "total": "5,000.00",
+    "bank_account": "[ACCOUNT_1]", "ifsc": "EXMP0000001", "po_number": "PO-2026-9001",
+    "notes": "Material received in good condition is not returnable.",
+    "line_items": [
+        {"description": "Hex Nut M8 (Box/100)", "quantity": "10", "unit_price": "210.00", "amount": "2,100.00"},
+        {"description": "Cotton Waste (kg)", "quantity": "25", "unit_price": "85.50", "amount": "2,137.50"},
+    ],
+    "requires_review": False, "review_reasons": [],
+}
 
 
 def build_extraction_prompt(document_text: str, ref: ReferenceData) -> str:
+    """`document_text` must already be masked. The vendor master stays here: the code does all vendor matching."""
     return f"""Read the vendor document below, extract its fields, and decide whether it needs human review under our AP policy.
 
 AP POLICY:
 {ref.policy_text}
 
-VENDOR MASTER (CSV):
-{ref.vendors_csv}
-
-EXAMPLES:
-{_few_shot_examples()}
+EXAMPLE:
+DOCUMENT:
+{EXAMPLE_DOCUMENT}
+OUTPUT:
+{json.dumps(EXAMPLE_OUTPUT)}
 
 Return a JSON object with these keys: {", ".join(FIELDS)}, requires_review (true/false) and review_reasons (list of policy codes).
 Copy amounts and dates exactly as they are printed in the document.
+Bank accounts and other long numbers were replaced with placeholders such as [ACCOUNT_1]. Where a value is a placeholder, return that placeholder.
 
 {document_text}
 """
@@ -84,8 +103,12 @@ def extract(
     client = client or get_client()
     responses: list[LLMResponse] = []
     try:
-        responses.append(client.complete(SYSTEM_PROMPT, build_extraction_prompt(document_text, ref)))
-        data = parse_json_reply(responses[-1].text)
+        on_file = [vendor["bank_account"] for vendor in ref.vendors if vendor["bank_account"]]
+        masked = masking.mask(document_text, on_file)
+        prompt = build_extraction_prompt(masked.text, ref)
+        masking.check_safe_to_send(masked.text, prompt, on_file)
+        responses.append(client.complete(SYSTEM_PROMPT, prompt))
+        data = masked.restore(parse_json_reply(responses[-1].text))
     except ReplayMiss:
         raise
     except Exception as exc:

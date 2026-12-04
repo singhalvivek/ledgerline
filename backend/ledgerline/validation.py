@@ -12,6 +12,7 @@ from datetime import date
 from decimal import Decimal
 
 from .grounding import fields_not_in_document
+from .masking import accounts_shown
 from .models import Invoice
 from .reference import ReferenceData
 from .suspicious import check_suspicious_content
@@ -173,12 +174,17 @@ def _same_account(shown: str, on_file: str) -> bool:
     return digits == file_digits
 
 
-def check_bank_details(inv: Invoice, vendor: dict | None) -> list[str]:
-    """Policy §3. Details shown when the vendor has none on file count as different: nobody has verified them."""
+def check_bank_details(inv: Invoice, vendor: dict | None, raw_text: str | None = None) -> list[str]:
+    """Policy §3. Details shown when the vendor has none on file count as different: nobody has verified them.
+
+    Every account the document labels is compared, not only the one the model chose to return.
+    """
     if not vendor:
         return []
     account, ifsc = str(inv.bank_account or ""), "".join(str(inv.ifsc or "").split()).upper()
-    account_changed = any(ch.isdigit() for ch in account) and not _same_account(account, vendor["bank_account"] or "")
+    shown = [account, *accounts_shown(raw_text or "")]
+    account_changed = any(any(ch.isdigit() for ch in number) and not _same_account(number, vendor["bank_account"] or "")
+                          for number in shown)
     ifsc_changed = bool(ifsc) and ifsc != (vendor["ifsc"] or "").strip().upper()
     return ["bank_details_changed"] if account_changed or ifsc_changed else []
 
@@ -202,7 +208,7 @@ def run_checks(
         + check_tax_type(inv, str(ref.buyer["state_code"]))
         + check_totals(inv)
         + check_duplicate(conn, ref, inv, org_id)
-        + check_bank_details(inv, vendor)
+        + check_bank_details(inv, vendor, raw_text)
         + (check_suspicious_content(raw_text) + check_in_document(inv, raw_text) if raw_text is not None else [])
     )
     return list(dict.fromkeys(reasons))

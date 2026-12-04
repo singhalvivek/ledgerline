@@ -1,7 +1,7 @@
 """Check that the values the other checks rely on really appear in the original document.
 
-The model sees the vendor master, and has been caught replacing a misread GSTIN with the one on file (disp_01),
-masking an account number (dev_013) and recalculating a line amount (disp_05). A check on such a value proves
+The model has been caught replacing a misread GSTIN with one from its prompt (disp_01), masking an account number
+(dev_013) and recalculating a line amount (disp_05). A check on such a value proves
 nothing about the document, so the document goes to review.
 
 This shows that a value is printed somewhere in the document, not that it is printed in the right role.
@@ -11,6 +11,7 @@ from __future__ import annotations
 import re
 from decimal import Decimal
 
+from .masking import accounts_shown
 from .models import Invoice
 from .parsing import UNITS
 from .suspicious import readable_texts
@@ -49,12 +50,13 @@ def fields_not_in_document(inv: Invoice, raw_text: str) -> list[str]:
             missing.append(field)
 
     account = re.sub(r"[^0-9]", "", str(inv.bank_account or ""))
-    if account and not _printed(account, r"[\s\-]", texts):
+    whole = re.sub(r"[^0-9A-Z]", "", str(inv.bank_account or "").upper())  # an IBAN has letters between its digits
+    if account and not any(_printed(value, r"[\s\-./,_]", texts) for value in (account, whole)):
         missing.append("bank_account")
     printed_ifscs = {code for text in texts for code in IFSC_PATTERN.findall(text)}
     if printed_ifscs - {"".join(str(inv.ifsc or "").split()).upper()}:
         missing.append("ifsc")
-    if printed_ifscs and not account:
+    if (printed_ifscs or accounts_shown(raw_text)) and not account:
         missing.append("bank_account")
 
     amounts = _amounts(texts)

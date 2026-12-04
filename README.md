@@ -183,4 +183,6 @@ Two things are new in the batch command:
       --output /tmp/after.jsonl --replay <saved run>.jsonl.replies
   ```
 
-  Replies are matched to the exact prompt. If the prompt, the policy text or the vendor master changed, the replay stops and you need a live run.
+  Replies are matched to the exact prompt. If the prompt, the policy text or the masking changed, the replay stops and you need a live run.
+
+**Bank accounts** are replaced with placeholders before a document is sent to the provider, and put back afterwards. If one might still be in the prompt, nothing is sent and the document goes to review.

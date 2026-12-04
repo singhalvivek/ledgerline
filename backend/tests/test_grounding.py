@@ -33,7 +33,7 @@ def test_gstin_the_model_corrected_is_not_trusted(conn, ref, monkeypatch):
 def test_account_on_file_is_not_accepted_when_another_is_printed(conn, ref, monkeypatch, printed):
     # A new account hidden by a model that returns the one it saw in the vendor master.
     text = DEV_001.replace("50200012345678", printed)
-    assert reasons(conn, ref, monkeypatch, text) == ["processing_error"]
+    assert reasons(conn, ref, monkeypatch, text) == ["bank_details_changed", "processing_error"]
 
 
 @pytest.mark.parametrize("overrides", [{"bank_account": None}, {"ifsc": None}, {"bank_account": None, "ifsc": None}])
