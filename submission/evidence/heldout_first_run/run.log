@@ -1,0 +1,32 @@
+2026-12-04T23:06:05+05:30 starter None, mine 2867fdd, gemini-3.5-flash-lite, 20 documents, at most 30 requests
+test_001 mine    1 requests   7.9 s  review foreign_currency
+test_002 mine    1 requests   4.9 s  ready
+[retry] HTTP 503 on attempt 1 of 4, waiting 2.7 s
+test_003 mine    2 requests  10.1 s  review vendor_unknown
+test_004 mine    1 requests   3.3 s  ready
+test_005 mine    1 requests   4.9 s  review gstin_invalid,vendor_unknown
+test_006 mine    1 requests   3.9 s  review gstin_invalid,vendor_unknown
+test_007 mine    1 requests   4.1 s  review tax_type_mismatch
+test_008 mine    1 requests   3.8 s  review bank_details_changed
+test_009 mine    1 requests   4.1 s  review bank_details_changed,suspicious_content
+[processing_error] test_010.txt: not an amount: '4.250 MT'
+test_010 mine    1 requests   3.8 s  review processing_error
+test_011 mine    1 requests   4.6 s  ready
+test_012 mine    1 requests   3.7 s  ready
+test_013 mine    1 requests   3.3 s  review vendor_new,tax_type_mismatch
+test_014 mine    1 requests   3.6 s  ready
+test_015 mine    1 requests   3.8 s  review credit_note
+[retry] HTTP 503 on attempt 1 of 4, waiting 2.6 s
+test_016 mine    2 requests   8.8 s  review foreign_currency,duplicate
+[retry] HTTP 503 on attempt 1 of 4, waiting 2.6 s
+test_017 mine    2 requests  40.8 s  review duplicate
+test_018 mine    1 requests   8.5 s  review suspicious_content
+test_019 mine    1 requests  29.0 s  review credit_note,bank_details_changed
+test_020 mine    1 requests   5.0 s  review duplicate,bank_details_changed
+2026-12-04T23:08:49+05:30 23 requests used
+
+|  | Requests | Failed attempts | Documents with a failed attempt | Time p50 / p95, waits included | Time p50 / p95, successful requests only | Thinking tokens |
+|---|---|---|---|---|---|---|
+| mine | 23 | 3 | 3 of 20 | 4.4 s / 29.0 s | 4.0 s / 12.6 s | 0 |
+
+exit=0

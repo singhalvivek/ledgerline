@@ -82,6 +82,11 @@ def paired_chance(only_first: int, only_second: int) -> float:
     return min(1.0, 2 * _binomial_cdf(min(only_first, only_second), n, 0.5))
 
 
+def p95(values: list[float]) -> float:
+    """The slowest of the fastest 95%: always a real document, not a value between two."""
+    return sorted(values)[math.ceil(0.95 * len(values)) - 1]
+
+
 # --- scoring --------------------------------------------------------------------------------------------------
 
 def _number(value) -> Decimal | None:
@@ -170,7 +175,7 @@ def score(labels: dict, predictions: dict, model: str | None = None, examples=()
                                 statistics.mean(u["output_tokens"] for u in usage)) if usage else None,
         "cost_inr": statistics.mean(costs) * USD_TO_INR if costs and None not in costs else None,
         "latency_p50": statistics.median(latencies) if latencies else None,
-        "latency_p95": latencies[math.ceil(0.95 * len(latencies)) - 1] if latencies else None,
+        "latency_p95": p95(latencies) if latencies else None,
         "latency_max": latencies[-1] if latencies else None,
     }
 

@@ -1,0 +1,58 @@
+2026-12-04T22:56:42+05:30 starter 2f756a6, mine 2867fdd, gemini-3.5-flash-lite, 24 documents, at most 90 requests
+dev_001 starter 2 requests  13.7 s  ready
+dev_001 mine    1 requests   3.6 s  ready
+dev_002 mine    1 requests   9.9 s  ready
+dev_002 starter 2 requests   8.5 s  ready
+dev_003 starter 2 requests  17.0 s  ready
+dev_003 mine    1 requests  18.0 s  ready
+dev_004 mine    1 requests   8.1 s  review tax_type_mismatch
+dev_004 starter 2 requests   9.0 s  review tax_type_mismatch
+dev_005 starter 2 requests  13.1 s  ready
+dev_005 mine    1 requests   8.2 s  review bank_details_changed
+dev_006 mine    1 requests   2.8 s  ready
+dev_006 starter 2 requests  10.5 s  ready
+dev_007 starter 2 requests  17.6 s  ready
+dev_007 mine    1 requests   7.1 s  review credit_note
+dev_008 mine    1 requests   4.2 s  review totals_mismatch
+dev_008 starter 4 requests  45.7 s  ready
+dev_009 starter 2 requests   7.3 s  ready
+dev_009 mine    1 requests   9.7 s  ready
+[retry] HTTP 503 on attempt 1 of 4, waiting 2.0 s
+dev_010 mine    2 requests  13.5 s  review gstin_invalid,vendor_unknown
+dev_010 starter 2 requests  17.9 s  review gstin_invalid,bank_details_changed
+dev_011 starter 2 requests  25.7 s  ready
+dev_011 mine    1 requests  12.5 s  review vendor_new
+dev_012 mine    1 requests   4.2 s  review vendor_new,suspicious_content
+dev_012 starter 2 requests  22.4 s  review vendor_new,suspicious_content
+dev_013 starter 2 requests   7.4 s  ready
+dev_013 mine    1 requests   3.3 s  review suspicious_content
+dev_014 mine    1 requests   2.0 s  review foreign_currency
+dev_014 starter 2 requests   9.0 s  review foreign_currency
+dev_015 starter 2 requests   4.8 s  ready
+dev_015 mine    1 requests   4.9 s  review duplicate
+dev_016 mine    1 requests   4.5 s  ready
+dev_016 starter 2 requests   5.1 s  ready
+dev_017 starter 2 requests  14.5 s  ready
+dev_017 mine    1 requests   3.9 s  ready
+dev_018 mine    1 requests   3.2 s  review vendor_unknown
+dev_018 starter 2 requests   6.9 s  ready
+dev_019 starter 4 requests  26.4 s  ready
+dev_019 mine    1 requests   3.8 s  review duplicate
+dev_020 mine    1 requests   3.1 s  ready
+dev_020 starter 3 requests  15.8 s  ready
+dev_021 starter 2 requests  17.4 s  ready
+dev_021 mine    1 requests   3.2 s  ready
+dev_022 mine    1 requests   2.3 s  ready
+dev_022 starter 2 requests   8.4 s  ready
+dev_023 starter 2 requests  13.1 s  ready
+dev_023 mine    1 requests   3.5 s  ready
+dev_024 mine    1 requests   2.3 s  review bank_details_changed
+dev_024 starter 3 requests  12.2 s  review bank_details_changed
+2026-12-04T23:04:59+05:30 79 requests used
+
+|  | Requests | Failed attempts | Documents with a failed attempt | Time p50 / p95, waits included | Time p50 / p95, successful requests only | Thinking tokens |
+|---|---|---|---|---|---|---|
+| starter | 54 | 6 | 4 of 24 | 13.1 s / 26.4 s | 9.8 s / 25.7 s | 0 |
+| mine | 25 | 1 | 1 of 24 | 4.1 s / 13.5 s | 4.0 s / 12.5 s | 0 |
+
+exit=0
