@@ -33,3 +33,19 @@ What it shows:
   parsed, this ₹1,41,600 bank-change invoice would have been routed as `ready_for_approval`. That
   still depends on the second (verify) call, which never ran, so it is inferred from the code, not
   observed.
+
+## 3. Full baseline, dev and disputed (2026-12-04 17:49–17:52 IST, commit `ac24a63`)
+
+The two `make predict` commands, with output sent here instead of `submission/predictions_*.jsonl`.
+`baseline_run.log` has the full output; `baseline_predictions_dev.jsonl` and
+`baseline_predictions_disputed.jsonl` are both empty.
+
+- **0 of 30 documents written** (0/24 dev, 0/6 disputed), and both commands exited 0.
+- 29 documents failed on the same Markdown fence (`Expecting value: line 1 column 1`). This includes
+  dev_001–003, the prompt's own few-shot examples.
+- dev_015 failed on an HTTP **503 Service Unavailable** from Gemini. The client has no retry, so a
+  single transient provider error drops the document. dev_015's label is `duplicate`.
+- About 30 requests were spent: one per document, because each one failed on its first call. None
+  is recorded in `llm_calls`.
+- `make eval` was not run. It re-runs all 24 dev documents through the model and would fail the same
+  way.
