@@ -42,6 +42,11 @@ def _normal_spelling(name: str | None, raw_text: str) -> str | None:
     return name
 
 
+def _without_spaces(value):
+    """An account printed in groups, "5020 0012 34", as one number. The original document keeps its spacing."""
+    return "".join(value.split()) if isinstance(value, str) else value
+
+
 def normalize(data: dict, ref: ReferenceData | None = None, raw_text: str = "") -> Invoice:
     items = [
         LineItem(
@@ -65,7 +70,7 @@ def normalize(data: dict, ref: ReferenceData | None = None, raw_text: str = "") 
         igst=_money(data.get("igst")) or Decimal("0.00"),
         round_off=_money(data.get("round_off")) or Decimal("0.00"),
         total=_money(data.get("total")),
-        bank_account=data.get("bank_account"),
+        bank_account=_without_spaces(data.get("bank_account")),
         ifsc=data.get("ifsc"),
         po_number=data.get("po_number"),
         notes=data.get("notes"),
