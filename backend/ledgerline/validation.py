@@ -14,7 +14,7 @@ from .reference import ReferenceData
 
 GSTIN_PATTERN = re.compile(r"\d{2}[A-Z]{5}\d{4}[A-Z][1-9A-Z]Z[0-9A-Z]")
 GSTIN_ALPHABET = "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ"
-BUYER_STATE_CODE = "27"  # Maharashtra; a string, because it is compared with the GSTIN's first two characters
+BUYER_STATE_CODE = "27"  # Maharashtra, Meridian's own; run_checks passes the one in buyer.json
 
 
 def gstin_checksum(first14: str) -> str:
@@ -93,10 +93,10 @@ def check_gstin(inv: Invoice) -> list[str]:
     return []
 
 
-def check_tax_type(inv: Invoice) -> list[str]:
-    if not inv.supplier_gstin:
+def check_tax_type(inv: Invoice, buyer_state: str = BUYER_STATE_CODE) -> list[str]:
+    if not inv.supplier_gstin or not is_domestic(inv.currency):
         return []
-    intra_state = inv.supplier_gstin[:2] == BUYER_STATE_CODE
+    intra_state = normalize_gstin(inv.supplier_gstin)[:2] == buyer_state
     if intra_state and inv.igst > 0:
         return ["tax_type_mismatch"]
     if not intra_state and (inv.cgst > 0 or inv.sgst > 0):
@@ -176,7 +176,7 @@ def run_checks(conn: sqlite3.Connection, ref: ReferenceData, inv: Invoice) -> li
         + check_gstin(inv)
         + check_vendor(vendor)
         + check_vendor_new(inv, vendor)
-        + check_tax_type(inv)
+        + check_tax_type(inv, str(ref.buyer["state_code"]))
         + check_totals(inv)
         + check_duplicate(conn, ref, inv)
         + check_bank_details(inv, vendor)

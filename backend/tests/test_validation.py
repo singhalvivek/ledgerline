@@ -266,3 +266,16 @@ def test_bank_details_shown_when_none_are_on_file_are_flagged(conn, ref):
     invoice = make_invoice(currency="USD", supplier_gstin=None, supplier_name="CloudNimbus Inc.", cgst=0.0, sgst=0.0,
                            total=100.0, bank_account="123456789")
     assert run_checks(conn, ref, invoice) == ["foreign_currency", "bank_details_changed"]
+
+
+# --- Tax type: domestic documents only, against the buyer in the reference data ---
+
+def test_foreign_document_has_no_tax_type_check(conn, ref):
+    # An Indian vendor billing in USD (like disp_03), with a tax line that would be wrong on an INR invoice.
+    invoice = make_invoice(currency="USD", igst=18.0, cgst=0.0, sgst=0.0)
+    assert run_checks(conn, ref, invoice) == ["foreign_currency"]
+
+
+def test_tax_type_uses_the_buyer_state_from_the_reference_data(conn, ref):
+    ref.buyer = {**ref.buyer, "state_code": "29"}
+    assert run_checks(conn, ref, make_invoice()) == ["tax_type_mismatch"]
