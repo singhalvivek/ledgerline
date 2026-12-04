@@ -5,11 +5,30 @@ Ollama (OPENAI_BASE_URL=http://localhost:11434/v1, no key needed).
 """
 from __future__ import annotations
 
+import logging
+import random
 import time
 
 import httpx
 
 from .base import LLMResponse
+
+logger = logging.getLogger(__name__)
+
+RETRY_STATUSES = frozenset({429, 500, 502, 503, 504})
+MAX_ATTEMPTS = 4  # each attempt can count against the provider's request quota
+BASE_WAIT_S = 2.0
+MAX_WAIT_S = 30.0
+
+
+def _wait_seconds(attempt: int, response: httpx.Response | None) -> float:
+    """The provider's Retry-After if it sends one in seconds, else about 2, 4, 8 s with some jitter."""
+    if response is not None:
+        try:
+            return min(max(float(response.headers["Retry-After"]), 0.0), MAX_WAIT_S)
+        except (KeyError, ValueError):
+            pass
+    return min(BASE_WAIT_S * 2 ** (attempt - 1) + random.uniform(0, 1), MAX_WAIT_S)
 
 
 class OpenAICompatClient:
@@ -19,20 +38,34 @@ class OpenAICompatClient:
         self.model = model
         self.timeout = timeout
 
-    def complete(self, system: str, prompt: str, max_tokens: int = 2000) -> LLMResponse:
-        started = time.monotonic()
+    def _post(self, payload: dict) -> httpx.Response:
+        """POST, retrying temporary errors. Read timeouts aren't retried: the request may have been billed."""
         headers = {"Authorization": f"Bearer {self.api_key}"} if self.api_key else {}
-        response = httpx.post(
-            f"{self.base_url}/chat/completions",
-            headers=headers,
-            timeout=self.timeout,
-            json={
-                "model": self.model,
-                "max_tokens": max_tokens,
-                "messages": [{"role": "system", "content": system}, {"role": "user", "content": prompt}],
-            },
-        )
-        response.raise_for_status()
+        for attempt in range(1, MAX_ATTEMPTS + 1):
+            response = None
+            try:
+                response = httpx.post(f"{self.base_url}/chat/completions", headers=headers,
+                                      timeout=self.timeout, json=payload)
+                if response.status_code not in RETRY_STATUSES or attempt == MAX_ATTEMPTS:
+                    response.raise_for_status()
+                    return response
+                problem = f"HTTP {response.status_code}"
+            except httpx.ConnectError as exc:
+                if attempt == MAX_ATTEMPTS:
+                    raise
+                problem = f"connection error: {exc}"
+            wait = _wait_seconds(attempt, response)
+            logger.warning("[retry] %s on attempt %d of %d, waiting %.1f s", problem, attempt, MAX_ATTEMPTS, wait)
+            time.sleep(wait)
+        raise AssertionError("unreachable")
+
+    def complete(self, system: str, prompt: str, max_tokens: int = 2000) -> LLMResponse:
+        started = time.monotonic()  # latency includes retries: it is what the document waited
+        response = self._post({
+            "model": self.model,
+            "max_tokens": max_tokens,
+            "messages": [{"role": "system", "content": system}, {"role": "user", "content": prompt}],
+        })
         body = response.json()
         usage = body.get("usage") or {}
         return LLMResponse(
