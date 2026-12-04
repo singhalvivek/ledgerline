@@ -41,6 +41,7 @@ CREATE TABLE IF NOT EXISTS invoices (
     warnings_json TEXT,
     needs_review INTEGER NOT NULL DEFAULT 0,
     review_reasons_json TEXT,
+    review_details_json TEXT,
     required_approvals INTEGER NOT NULL DEFAULT 1,
     status TEXT NOT NULL DEFAULT 'ready_for_approval',
     created_at TEXT DEFAULT CURRENT_TIMESTAMP
@@ -101,10 +102,19 @@ def _correct_old_costs(conn: sqlite3.Connection) -> None:
     conn.commit()
 
 
+def _add_missing_columns(conn: sqlite3.Connection) -> None:
+    """CREATE TABLE IF NOT EXISTS leaves an older table as it was: add the columns it lacks."""
+    columns = {row["name"] for row in conn.execute("PRAGMA table_info(invoices)")}
+    if "review_details_json" not in columns:  # the flagged rules' explanations (flags.py)
+        conn.execute("ALTER TABLE invoices ADD COLUMN review_details_json TEXT")
+        conn.commit()
+
+
 def connect(path: str) -> sqlite3.Connection:
     conn = sqlite3.connect(path, check_same_thread=False)
     conn.row_factory = sqlite3.Row
     conn.executescript(SCHEMA)
+    _add_missing_columns(conn)
     _correct_old_costs(conn)
     for index in UNIQUE_INDEXES:
         try:
@@ -134,6 +144,7 @@ def get_invoice(conn: sqlite3.Connection, invoice_id: int, org_id: str | None = 
     inv = dict(row)
     for col in ("line_items_json", "warnings_json", "review_reasons_json"):
         inv[col.removesuffix("_json")] = json.loads(inv.pop(col) or "[]")
+    inv["review_details"] = json.loads(inv.pop("review_details_json") or "{}")  # reason code -> explanation
     for col in MONEY_COLUMNS:
         inv[col] = to_paise(decimal_or_none(inv[col]))
     for item in inv["line_items"]:

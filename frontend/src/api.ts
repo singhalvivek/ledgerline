@@ -35,6 +35,8 @@ export type Invoice = InvoiceSummary & {
   line_items: LineItem[];
   warnings: string[];
   review_reasons: string[];
+  // What a flagged rule found, by reason code, in words for the reviewer. Absent from older servers.
+  review_details?: Record<string, string>;
   required_approvals: number;
 };
 

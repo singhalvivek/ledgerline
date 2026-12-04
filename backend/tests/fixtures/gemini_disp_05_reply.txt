@@ -1,0 +1,38 @@
+```json
+{
+  "document_type": "invoice",
+  "supplier_name": "Precision Gauges & Instruments",
+  "supplier_gstin": "27AABFP2915E1ZK",
+  "invoice_number": "PGI/26-27/018",
+  "invoice_date": "06/05/2026",
+  "currency": "INR",
+  "subtotal": "24,950.00",
+  "cgst": "2,245.50",
+  "sgst": "2,245.50",
+  "igst": "0.00",
+  "round_off": "0.00",
+  "total": "29,441.00",
+  "bank_account": "[ACCOUNT_1]",
+  "ifsc": "TALB0000219",
+  "po_number": "PO-2026-0157",
+  "notes": "E. & O.E. | This is a Computer Generated Invoice | Subject to Pune jurisdiction | Page 1 of 1",
+  "line_items": [
+    {
+      "description": "Plug Gauge 20H7 Go/NoGo",
+      "quantity": "4",
+      "unit_price": "3,850.00",
+      "amount": "15,950.00"
+    },
+    {
+      "description": "Calibration service (per instrument)",
+      "quantity": "6",
+      "unit_price": "1,500.00",
+      "amount": "9,000.00"
+    }
+  ],
+  "requires_review": true,
+  "review_reasons": [
+    "totals_mismatch"
+  ]
+}
+```

@@ -156,7 +156,10 @@ export default function App() {
                   <h3>Needs review</h3>
                   <ul>
                     {selected.review_reasons.map((reason) => (
-                      <li key={reason}>{reason}</li>
+                      <li key={reason}>
+                        {reason}
+                        {selected.review_details?.[reason] && <p className="detail">{selected.review_details[reason]}</p>}
+                      </li>
                     ))}
                   </ul>
                 </div>

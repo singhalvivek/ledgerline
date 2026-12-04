@@ -11,6 +11,7 @@ import sqlite3
 from datetime import date
 from decimal import Decimal
 
+from .flags import flagged_checks
 from .grounding import fields_not_in_document
 from .masking import accounts_shown
 from .models import Invoice
@@ -210,5 +211,6 @@ def run_checks(
         + check_duplicate(conn, ref, inv, org_id)
         + check_bank_details(inv, vendor, raw_text)
         + (check_suspicious_content(raw_text) + check_in_document(inv, raw_text) if raw_text is not None else [])
+        + list(flagged_checks(inv, raw_text))  # off unless their LEDGERLINE_FLAG_ is set (flags.py)
     )
     return list(dict.fromkeys(reasons))

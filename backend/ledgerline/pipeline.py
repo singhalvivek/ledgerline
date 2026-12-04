@@ -10,6 +10,7 @@ from decimal import Decimal
 
 from . import db
 from .extraction import ExtractionError, extract
+from .flags import flagged_checks
 from .llm import LLMClient, LLMResponse
 from .llm.pricing import cost_usd
 from .llm.recording import ReplayMiss
@@ -102,7 +103,9 @@ def process_document(
         # The code checks decide routing. The model can only add suspicious_content, never clear a reason, and
         # a reply without a clear opinion goes to review as processing_error (see routing.py).
         review_reasons = combine_reasons(warnings, model_reasons(data))
-        return _save(conn, raw_text, document_id, org_id, filename, inv, warnings, review_reasons, responses)
+        details = flagged_checks(inv, raw_text)  # what the flagged rules found, in words for the reviewer
+        return _save(conn, raw_text, document_id, org_id, filename, inv, warnings, review_reasons, responses,
+                     details)
     except ReplayMiss:  # the replay itself is invalid; not a fact about the document
         raise
     except Exception as exc:
@@ -156,6 +159,7 @@ def _save(
     warnings: list[str],
     review_reasons: list[str],
     responses: list[LLMResponse],
+    review_details: dict[str, str] | None = None,
 ) -> dict:
     needs_review = bool(review_reasons)
     required_approvals = approvals_for(inv)
@@ -165,15 +169,16 @@ def _save(
         """INSERT INTO invoices (org_id, document_id, filename, raw_text, document_type, supplier_name,
                supplier_gstin, invoice_number, invoice_date, currency, subtotal, cgst, sgst, igst, round_off,
                total, bank_account, ifsc, po_number, notes, line_items_json, warnings_json, needs_review,
-               review_reasons_json, required_approvals, status)
-           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""",
+               review_reasons_json, review_details_json, required_approvals, status)
+           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""",
         (
             org_id, document_id, filename, raw_text, inv.document_type, inv.supplier_name, inv.supplier_gstin,
             inv.invoice_number, inv.invoice_date.isoformat() if inv.invoice_date else None, inv.currency,
             *(db.amount_text(getattr(inv, column)) for column in db.MONEY_COLUMNS), inv.bank_account, inv.ifsc,
             inv.po_number, inv.notes, json.dumps([asdict(i) for i in inv.line_items], default=str),
             json.dumps(warnings),
-            int(needs_review), json.dumps(review_reasons), required_approvals, status,
+            int(needs_review), json.dumps(review_reasons), json.dumps(review_details or {}, ensure_ascii=False),
+            required_approvals, status,
         ),
     )
     invoice_id = cur.lastrowid
