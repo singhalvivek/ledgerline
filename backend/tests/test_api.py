@@ -54,3 +54,12 @@ def test_document_without_a_total_never_becomes_a_payment(client, monkeypatch, t
     assert response.status_code == 409
     with sqlite3.connect(tmp_path / "api.db") as conn:
         assert conn.execute("SELECT COUNT(*) FROM payments").fetchone()[0] == 0
+
+
+def test_uploaded_file_that_is_not_utf8_is_stored_as_a_processing_error(client):
+    content = "Invoice from Café Tools, total £100".encode("latin-1")
+    response = client.post("/api/invoices", files={"file": ("a.txt", content, "text/plain")})
+    assert response.status_code == 200
+    assert response.json()["review_reasons"] == ["processing_error"]
+    assert response.json()["status"] == "needs_review"
+    assert len(client.get("/api/invoices").json()) == 1

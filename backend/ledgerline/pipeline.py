@@ -88,6 +88,24 @@ def process_document(
         return record_failure(conn, raw_text, document_id, exc, org_id, filename, responses)
 
 
+def process_bytes(
+    conn: sqlite3.Connection,
+    ref: ReferenceData,
+    content: bytes,
+    document_id: str,
+    org_id: str = "meridian",
+    filename: str | None = None,
+    client: LLMClient | None = None,
+) -> dict:
+    """Process a file as received, from the batch folder or an upload. One that isn't UTF-8 goes to review."""
+    try:
+        text = content.decode("utf-8")
+    except UnicodeDecodeError as exc:
+        return record_failure(conn, content.decode("utf-8", errors="replace"), document_id, exc, org_id, filename)
+    text = text.replace("\r\n", "\n").replace("\r", "\n")
+    return process_document(conn, ref, text, document_id, org_id=org_id, filename=filename, client=client)
+
+
 def record_failure(
     conn: sqlite3.Connection,
     raw_text: str,

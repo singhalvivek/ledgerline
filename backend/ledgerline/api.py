@@ -8,7 +8,7 @@ from pydantic import BaseModel
 from . import db
 from .approvals import DecisionRefused, decide
 from .config import USD_TO_INR, get_settings
-from .pipeline import process_document
+from .pipeline import process_bytes
 from .reference import load_reference
 
 app = FastAPI(title="Ledgerline API", version="0.3.0")
@@ -39,9 +39,9 @@ def health() -> dict:
 
 @app.post("/api/invoices")
 async def upload_invoice(file: UploadFile, org_id: str = Depends(get_org), conn=Depends(get_conn)):
-    raw_text = (await file.read()).decode("utf-8")
+    content = await file.read()
     document_id = (file.filename or "upload").rsplit(".", 1)[0]
-    return process_document(conn, load_reference(), raw_text, document_id, org_id=org_id, filename=file.filename)
+    return process_bytes(conn, load_reference(), content, document_id, org_id=org_id, filename=file.filename)
 
 
 @app.get("/api/invoices")

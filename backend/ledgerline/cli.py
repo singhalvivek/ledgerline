@@ -15,7 +15,7 @@ from pathlib import Path
 
 from . import db, extraction
 from .llm.recording import RecordingClient, ReplayClient
-from .pipeline import process_document, record_failure
+from .pipeline import process_bytes
 from .reference import load_reference
 
 SUPPORTED_SUFFIXES = {".txt", ".eml", ".json"}
@@ -63,13 +63,7 @@ def predict(args: argparse.Namespace) -> None:
     with open(args.output, "w", encoding="utf-8") as out:
         for path in documents:
             client.document_id = path.stem
-            try:
-                text = path.read_text(encoding="utf-8")
-            except UnicodeDecodeError as exc:
-                text = path.read_bytes().decode("utf-8", errors="replace")
-                invoice = record_failure(conn, text, path.stem, exc, filename=path.name)
-            else:
-                invoice = process_document(conn, ref, text, path.stem, filename=path.name, client=client)
+            invoice = process_bytes(conn, ref, path.read_bytes(), path.stem, filename=path.name, client=client)
             failed += "processing_error" in invoice["review_reasons"]
             out.write(json.dumps(to_contract(invoice), ensure_ascii=False) + "\n")
     print(f"wrote {len(documents)} predictions to {args.output} ({failed} with processing_error)")
