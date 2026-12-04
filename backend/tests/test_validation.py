@@ -169,3 +169,10 @@ def test_gstin_with_a_wrong_check_character_or_length_is_invalid(gstin):
 
 def test_every_gstin_in_the_vendor_master_is_valid(ref):
     assert [v["gstin"] for v in ref.vendors if v["gstin"] and not is_valid_gstin(v["gstin"])] == []
+
+
+# --- Fields the other checks can't work without ---
+
+@pytest.mark.parametrize("field", ["invoice_number", "invoice_date", "total"])
+def test_missing_key_field_is_a_processing_error(conn, ref, field):
+    assert "processing_error" in run_checks(conn, ref, make_invoice(**{field: None}))

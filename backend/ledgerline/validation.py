@@ -58,6 +58,12 @@ def find_vendor(ref: ReferenceData, inv: Invoice) -> dict | None:
     return None
 
 
+def check_required_fields(inv: Invoice) -> list[str]:
+    """Without these, the duplicate, vendor_new and totals checks can't run, and would pass silently."""
+    complete = inv.invoice_number and inv.invoice_date and inv.total is not None
+    return [] if complete else ["processing_error"]
+
+
 def check_vendor(vendor: dict | None) -> list[str]:
     return [] if vendor else ["vendor_unknown"]
 
@@ -129,7 +135,8 @@ def check_bank_details(inv: Invoice, vendor: dict | None) -> list[str]:
 def run_checks(conn: sqlite3.Connection, ref: ReferenceData, inv: Invoice) -> list[str]:
     vendor = find_vendor(ref, inv)
     return (
-        check_credit_note(inv)
+        check_required_fields(inv)
+        + check_credit_note(inv)
         + check_foreign_currency(inv)
         + check_gstin(inv)
         + check_vendor(vendor)
