@@ -186,3 +186,5 @@ Two things are new in the batch command:
   Replies are matched to the exact prompt. If the prompt, the policy text or the masking changed, the replay stops and you need a live run.
 
 **Bank accounts** are replaced with placeholders before a document is sent to the provider, and put back afterwards. If one might still be in the prompt, nothing is sent and the document goes to review.
+
+**Costs** come from the price list in `backend/ledgerline/llm/pricing.py`. For a model that isn't listed, add it there or set `LLM_USD_PER_MTOK=input,output`; otherwise `cost_inr` is null.

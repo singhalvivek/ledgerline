@@ -83,7 +83,9 @@ def reject_invoice(invoice_id: int, body: DecisionRequest, org_id: str = Depends
 def stats(org_id: str = Depends(get_org), conn=Depends(get_conn)):
     """Feeds the cost dashboard."""
     row = conn.execute(
-        "SELECT COUNT(DISTINCT c.invoice_id) AS invoices, COALESCE(SUM(c.cost_usd), 0) AS cost_usd "
+        "SELECT COUNT(DISTINCT c.invoice_id) AS invoices, COALESCE(SUM(c.cost_usd), 0) AS cost_usd, "
+        "COUNT(DISTINCT CASE WHEN c.cost_usd IS NOT NULL THEN c.invoice_id END) AS priced_invoices, "
+        "COUNT(*) - COUNT(c.cost_usd) AS unpriced_calls "
         "FROM llm_calls c JOIN invoices i ON i.id = c.invoice_id WHERE i.org_id = ?",
         (org_id,),
     ).fetchone()
@@ -91,5 +93,6 @@ def stats(org_id: str = Depends(get_org), conn=Depends(get_conn)):
     return {
         "invoices_processed": row["invoices"],
         "llm_cost_inr": round(total_inr, 2),
-        "avg_llm_cost_per_invoice_inr": round(total_inr / row["invoices"], 4) if row["invoices"] else 0.0,
+        "avg_llm_cost_per_invoice_inr": round(total_inr / row["priced_invoices"], 4) if row["priced_invoices"] else 0.0,
+        "llm_calls_without_a_price": row["unpriced_calls"],  # their cost is missing from the two figures above
     }

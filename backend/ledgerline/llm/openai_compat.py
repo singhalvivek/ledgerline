@@ -68,10 +68,14 @@ class OpenAICompatClient:
         })
         body = response.json()
         usage = body.get("usage") or {}
+        input_tokens, output_tokens = usage.get("prompt_tokens") or 0, usage.get("completion_tokens") or 0
+        # A blocked reply has no text but is still billed, so it must not fail here and lose its tokens.
+        choice = (body.get("choices") or [{}])[0]
         return LLMResponse(
-            text=body["choices"][0]["message"]["content"] or "",
+            text=(choice.get("message") or {}).get("content") or "",
             model=self.model,
-            input_tokens=usage.get("prompt_tokens", 0),
-            output_tokens=usage.get("completion_tokens", 0),
+            input_tokens=input_tokens,
+            # Some providers leave thinking tokens out of completion_tokens, but bill them as output.
+            output_tokens=max(output_tokens, (usage.get("total_tokens") or 0) - input_tokens),
             latency_ms=int((time.monotonic() - started) * 1000),
         )

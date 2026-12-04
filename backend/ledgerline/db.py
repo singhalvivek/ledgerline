@@ -7,6 +7,7 @@ import sqlite3
 from decimal import Decimal
 
 from .config import USD_TO_INR
+from .llm.pricing import cost_usd
 from .parsing import to_paise
 
 logger = logging.getLogger(__name__)
@@ -87,10 +88,24 @@ UNIQUE_INDEXES = (
 )
 
 
+def _correct_old_costs(conn: sqlite3.Connection) -> None:
+    """Once per database: costs stored before the price table was fixed are 1,000 times too low, or 0 for a model
+    that wasn't listed. The tokens were right, so work them out again. Later price changes leave old rows alone.
+    """
+    if conn.execute("PRAGMA user_version").fetchone()[0] >= 1:
+        return
+    for row in conn.execute("SELECT id, model, input_tokens, output_tokens FROM llm_calls").fetchall():
+        conn.execute("UPDATE llm_calls SET cost_usd = ? WHERE id = ?",
+                     (cost_usd(row["model"], row["input_tokens"] or 0, row["output_tokens"] or 0), row["id"]))
+    conn.execute("PRAGMA user_version = 1")
+    conn.commit()
+
+
 def connect(path: str) -> sqlite3.Connection:
     conn = sqlite3.connect(path, check_same_thread=False)
     conn.row_factory = sqlite3.Row
     conn.executescript(SCHEMA)
+    _correct_old_costs(conn)
     for index in UNIQUE_INDEXES:
         try:
             conn.execute(index)
@@ -128,6 +143,7 @@ def get_invoice(conn: sqlite3.Connection, invoice_id: int, org_id: str | None = 
     usage = conn.execute(
         "SELECT COUNT(*) AS calls, COALESCE(SUM(input_tokens), 0) AS input_tokens, "
         "COALESCE(SUM(output_tokens), 0) AS output_tokens, COALESCE(SUM(cost_usd), 0) AS cost_usd, "
+        "COUNT(*) - COUNT(cost_usd) AS unpriced, "
         "COALESCE(SUM(latency_ms), 0) AS latency_ms FROM llm_calls WHERE invoice_id = ?",
         (invoice_id,),
     ).fetchone()
@@ -135,7 +151,8 @@ def get_invoice(conn: sqlite3.Connection, invoice_id: int, org_id: str | None = 
         "llm_calls": usage["calls"],
         "input_tokens": usage["input_tokens"],
         "output_tokens": usage["output_tokens"],
-        "cost_inr": round(usage["cost_usd"] * USD_TO_INR, 4),
+        # None, not 0, if any call used a model whose price we don't know.
+        "cost_inr": None if usage["unpriced"] else round(usage["cost_usd"] * USD_TO_INR, 4),
         "latency_ms": usage["latency_ms"],
     }
     return inv

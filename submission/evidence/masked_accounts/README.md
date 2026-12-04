@@ -24,8 +24,8 @@ document and are scored the same way.
   prompt held the vendor master, so the model returned its spelling. No GSTIN, account, IFSC, date or amount differs.
 - **Latency** is from two separate runs on a free tier that was returning 503s. It includes retry waits. It
   is above the CTO's target of 10 s at p95 in both runs.
-- **Cost** was worked out from the recorded tokens after the price table was fixed. The predictions files here
-  were written before that, so they show `cost_inr` 0.
+- **Cost** was worked out from the recorded tokens after the price table was fixed. The predictions files
+  were rewritten by replaying the same replies with the corrected prices. Only `cost_inr` changed.
 - The fixes were written while looking at these documents, so this is not an estimate of production accuracy.
 
 ## The CTO's question: $165 or ₹15?
