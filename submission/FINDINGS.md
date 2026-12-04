@@ -40,8 +40,8 @@ _Where Part 1 stops, most serious first within each group. Where a line gives a 
 
 **Checks**
 
-- **Nothing compares quantity x rate with the line amount.** disp_05 prints 4 x 3,850.00 as 15,950.00 and comes out ready, because the policy has no such rule. For `RULINGS.md`.
-- **`vendor_new` uses the invoice's own date, which the vendor chooses.** disp_06 is dated 25 June 2026 in an email sent on 28 April. By its own date the vendor is 97 days old and it comes out ready; by the email's date it is 39. The policy says to use the invoice date. For `RULINGS.md`.
+- **The policy doesn't compare quantity x rate with the line amount.** disp_05 prints 4 x 3,850.00 as 15,950.00 and, under the written policy, comes out ready. Behind `LEDGERLINE_FLAG_LINE_ARITHMETIC` (off by default), the differences on an invoice are added up with GST, and ₹85.00 or more goes to review as `line_amount_mismatch`, with the difference shown to the reviewer: ₹649.00 for disp_05. Checked: of the 50 dev, disputed and held-out documents it flags only disp_05. See `RULINGS.md`.
+- **`vendor_new` uses the invoice's own date, which the vendor chooses.** disp_06 is dated 25 June 2026 in an email sent on 28 April. By its own date the vendor is 97 days old and it comes out ready; by the email's date it is 39. The policy says to use the invoice date, so `vendor_new` still does. Behind `LEDGERLINE_FLAG_DATED_AFTER_EMAIL` (off by default), an emailed invoice dated after the email was sent goes to review as `dated_after_email`, with both dates shown. Checked: of the 50 documents it flags only disp_06. See `RULINGS.md`.
 - **`suspicious_content` is a list of English patterns.** On 14 attack phrasings written afterwards it caught 4. The model can add the reason too, and the bank, duplicate and GSTIN checks don't depend on it.
 - **The "appears in the document" check doesn't know what a number is for.** It shows that a value is printed somewhere, not that it is the total rather than, say, the subtotal.
 
