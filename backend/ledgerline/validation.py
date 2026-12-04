@@ -32,11 +32,29 @@ def is_valid_gstin(gstin: str | None) -> bool:
     return GSTIN_PATTERN.match(gstin.strip().upper()) is not None
 
 
-def find_vendor(ref: ReferenceData, supplier_name: str | None) -> dict | None:
-    if not supplier_name:
+def is_domestic(currency: str | None) -> bool:
+    return (currency or "").strip().upper() == "INR"
+
+
+def normalize_gstin(gstin: str | None) -> str:
+    return "".join((gstin or "").split()).upper()
+
+
+def supplier_key(currency: str | None, gstin: str | None, name: str | None) -> tuple[str, str] | None:
+    """Policy §1: the GSTIN for domestic documents, the name without case, spaces or punctuation for foreign."""
+    if is_domestic(currency):
+        kind, value = "gstin", normalize_gstin(gstin)
+    else:
+        kind, value = "name", "".join(ch for ch in (name or "").casefold() if ch.isalnum())
+    return (kind, value) if value else None
+
+
+def find_vendor(ref: ReferenceData, inv: Invoice) -> dict | None:
+    key = supplier_key(inv.currency, inv.supplier_gstin, inv.supplier_name)
+    if key is None:
         return None
     for vendor in ref.vendors:
-        if vendor["legal_name"].strip().lower() == supplier_name.strip().lower():
+        if supplier_key(inv.currency, vendor["gstin"], vendor["legal_name"]) == key:
             return vendor
     return None
 
@@ -50,7 +68,7 @@ def check_credit_note(inv: Invoice) -> list[str]:
 
 
 def check_foreign_currency(inv: Invoice) -> list[str]:
-    return [] if (inv.currency or "").strip().upper() == "INR" else ["foreign_currency"]
+    return [] if is_domestic(inv.currency) else ["foreign_currency"]
 
 
 def check_vendor_new(inv: Invoice, vendor: dict | None) -> list[str]:
@@ -110,7 +128,7 @@ def check_bank_details(inv: Invoice, vendor: dict | None) -> list[str]:
 
 
 def run_checks(conn: sqlite3.Connection, ref: ReferenceData, inv: Invoice) -> list[str]:
-    vendor = find_vendor(ref, inv.supplier_name)
+    vendor = find_vendor(ref, inv)
     return (
         check_credit_note(inv)
         + check_foreign_currency(inv)

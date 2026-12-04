@@ -129,3 +129,24 @@ def test_vendor_new_within_90_days(conn, ref, onboarded_on, is_new):
 def test_unreadable_onboarding_date_is_a_processing_error(conn, ref):
     set_onboarded_on(ref, "10/02/2023")
     assert "processing_error" in run_checks(conn, ref, make_invoice())
+
+
+# --- Vendor identity (policy §1: domestic by GSTIN alone, foreign by name) ---
+
+def test_known_name_with_another_gstin_is_an_unknown_vendor(conn, ref):
+    # dev_010: "Orion Fasteners" with a GSTIN that isn't Orion's.
+    assert "vendor_unknown" in run_checks(conn, ref, make_invoice(supplier_gstin="27AAPFU0939F1ZV"))
+
+
+def test_domestic_vendor_is_found_by_gstin_whatever_the_printed_name(conn, ref):
+    invoice = make_invoice(supplier_name="SITARA INDL. SUPPLIES", supplier_gstin=" 27aakcs4821m1zw ")
+    assert "vendor_unknown" not in run_checks(conn, ref, invoice)
+
+
+def test_domestic_document_without_gstin_is_an_unknown_vendor(conn, ref):
+    assert "vendor_unknown" in run_checks(conn, ref, make_invoice(supplier_gstin=None))
+
+
+def test_foreign_vendor_is_found_by_name_ignoring_case_and_punctuation(conn, ref):
+    invoice = make_invoice(currency="USD", supplier_gstin=None, supplier_name="CLOUD NIMBUS, INC")
+    assert "vendor_unknown" not in run_checks(conn, ref, invoice)
