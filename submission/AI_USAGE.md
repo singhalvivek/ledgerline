@@ -48,6 +48,15 @@
 
 ## Time
 
+About 8 hours:
+
+- **About 1 h** reading the README, the policy and the stakeholder thread.
+- **Setup and first hour:** WSL setup, cloning, and `FIRST_HOUR.md`.
+- **Most of the time on Part 1.** While Claude changed the code, I watched what it changed and read the code to check each fix.
+- **About 1 h** on the six disputes and my rulings, with the cost fix running in parallel.
+- **About 45 min** writing the stakeholder replies.
+- **The rest** on the eval, the flags, Part 4, the findings, the reflection and this file.
+
 ## Transcripts
 
 All in `ai-logs/`, exported from Claude Code with `/export`:
