@@ -12,6 +12,8 @@ dependencies = [
   "python-dotenv>=1.0",
   "httpx>=0.27",
   "anthropic>=0.40",
+  # 1.46.0 breaks FastAPI's telemetry: get_logger() takes 1 positional argument, and every API test fails.
+  "opentelemetry-api<1.46",
 ]
 
 [project.optional-dependencies]
