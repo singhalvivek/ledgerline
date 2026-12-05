@@ -34,7 +34,7 @@
 ## Where the AI was wrong
 
 1. **The "two calls" cost claim** (`00_first_hour.md`, around line 269). Claude said the starter's two LLM calls per document helped explain why the cost dashboard didn't match the CTO's bill. I knew both calls were written to `llm_calls`, so I asked how that could create a gap (line 289). Claude agreed it was wrong (line 318): two calls raise the cost but both are logged. The real cause was the price table, 1000× too low, plus calls on failed documents that were never recorded.
-2. **The UTF-8 upload claim** (`01_part1.md`, line 2; commit `851c650`). Claude's account of the fix for uploads that aren't UTF-8 didn't hold at first; it was retested on a real running server before I let it be committed. That retest returned HTTP 200 with the document stored as `processing_error`. The exchange where the claim was first made is in the part of the session missing from the log (see Transcripts).
+2. **The financial-year condition in the duplicate check, which I went along with at first** (`00_first_hour.md`, line 249, and the review at line 433). Claude listed the missing financial-year condition as a weakness of the duplicate check. I wrote it in `FIRST_HOUR.md` as something that lets duplicates through. Claude's own review of my note said the effect was backwards: leaving out the financial year flags more invoices, not fewer. The real gaps were that invoice numbers weren't normalized and vendors were matched by name, not GSTIN. I fixed it before committing the note.
 3. **Supplier names in capitals** (`01_part1.md`, lines 380 and 429). After the vendor master was removed from the prompt, nine supplier names came back in capitals. Claude proposed keeping them, citing "as printed" in the output contract. I said no (line 433): those documents also print the normal spelling, and the contract's own example uses it. Claude changed the code to use the normal spelling when it is printed, and the replay went from 374 to 383 of 384 fields (line 478, commit `330ef66`).
 4. **test_014, a masking leak that wasn't** (`02_eval.md`, lines 709 to 745). Claude couldn't explain why test_014 failed the masking check and treated it as a possible leak. I checked it myself: the account was hidden properly, and only the spacing differed from the label. Claude confirmed I was right.
 
@@ -62,7 +62,7 @@ About 8 hours:
 All in `ai-logs/`, exported from Claude Code with `/export`:
 
 - `00_first_hour.md`: reading the repo, how a document is processed, the cost question, the review of `FIRST_HOUR.md`.
-- `01_part1.md`: Part 1 fixes: upload, bank-account masking, pricing, supplier names, simultaneous uploads. **Partial:** the export doesn't include the start of the session, which covered the routing and checks fixes and the first part of the UTF-8 upload work. Those are in the git history from `4899356` to `851c650`.
+- `01_part1.md`: Part 1 fixes: upload, bank-account masking, pricing, supplier names, simultaneous uploads. **Partial:** the export doesn't include the start of the session, which covered the routing and checks fixes and the start of the upload fix. Those are in the git history from `4899356` to `851c650`.
 - `02_eval.md`: Part 3, the evaluation: plan, baselines, held-out run, report draft.
 - `03_test_documents.md`: the separate session that wrote the 20 held-out documents and cross-checked their labels.
 - `04_disp.md`: descriptions of the six disputed documents and the factual review of my rulings.
